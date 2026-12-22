@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:focusableInTouchMode="true"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <EditText
+        android:id="@+id/textoSugestao"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/escreva_sugestao"
+        android:inputType="textMultiLine|textCapSentences"
+        android:maxLength="3000"
+        android:maxLines="5"
+        android:minHeight="64dp"
+        android:textSize="20sp" />
+
+    <Button
+        android:id="@+id/gravarSugestao"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawableTop="@android:drawable/ic_btn_speak_now"
+        android:minHeight="104dp"
+        android:text="@string/gravar_sugestao"
+        android:textAllCaps="false"
+        android:textSize="24sp" />
+
+    <Button
+        android:id="@+id/ouvirSugestao"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:enabled="false"
+        android:minHeight="64dp"
+        android:text="@string/ouvir_sugestao"
+        android:textAllCaps="false"
+        android:textSize="20sp" />
+</LinearLayout>

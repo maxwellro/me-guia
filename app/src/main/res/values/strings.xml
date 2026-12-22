@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nome">Me Guia</string>
+    <string name="pausar">Pausar orientação</string>
+    <string name="continuar">Continuar orientação</string>
+    <string name="permitir_camera">Permitir câmera</string>
+    <string name="camera_frente">Câmera: frente</string>
+    <string name="camera_tras">Câmera: trás</string>
+    <string name="modo_video">Modo: vídeo</string>
+    <string name="modo_foto">Modo: foto</string>
+    <string name="qualidade">Qualidade: %1$s</string>
+    <!-- Estes nomes nao podem ser iguais a um comando de voz: o leitor de tela diz eles em voz alta. -->
+    <string name="gravar">Vídeo agora</string>
+    <string name="parar">Parar gravação</string>
+    <string name="tirar_foto">Foto agora</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="aguarde">Aguarde</string>
+    <string name="pergunta_qualidade">Qual qualidade você quer usar?</string>
+    <string name="pergunta_trilha">Colocar uma trilha de fundo?</string>
+    <string name="escolha_trilha">Escolha a trilha</string>
+    <string name="outra_pasta">Outra pasta</string>
+    <string name="usar_trilha">Usar esta</string>
+    <string name="tocar">Tocar</string>
+    <string name="pausar_musica">Pausar música</string>
+    <string name="avancar">Avançar 15 segundos</string>
+    <string name="sem_trilha">Sem trilha</string>
+    <string name="antes_de_comecar">Antes de começar</string>
+    <string name="continuar_inicio">Continuar</string>
+    <string name="caixa_sugestao">Caixa de sugestão</string>
+    <string name="gravar_sugestao">Falar sugestão</string>
+    <string name="parar_sugestao">Terminei de falar</string>
+    <string name="ouvir_sugestao">Ouvir o texto</string>
+    <string name="escreva_sugestao">O texto aparece aqui. Também dá para escrever.</string>
+    <string name="enviar_sugestao">Enviar</string>
+    <string name="fechar_sugestao">Fechar</string>
+    <string name="flash_ligado">Flash: ligado</string>
+    <string name="flash_desligado">Flash: desligado</string>
+    <string name="pergunta_flash">Está escuro. Ligar o flash?</string>
+    <string name="sim">Sim</string>
+    <string name="nao">Não</string>
+</resources>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/black"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:importantForAccessibility="noHideDescendants">
+
+        <androidx.camera.view.PreviewView
+            android:id="@+id/imagem"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <br.com.meguia.tela.LinhasView
+            android:id="@+id/linhas"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <!-- A camera da frente nao tem flash: a tela branca ilumina o rosto. -->
+        <View
+            android:id="@+id/luzDaTela"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/white"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <ScrollView
+        android:layout_width="320dp"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <include layout="@layout/controles" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

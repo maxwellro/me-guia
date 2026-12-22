@@ -1,0 +1,17 @@
+# Ficam só no computador de quem monta: ferramentas, chaves, versões prontas e anotações.
+/ferramentas/
+/entregas/
+/documentos/
+/site/
+/local.properties
+
+# Chaves e endereços nunca vão para o repositório.
+*.jks
+*.keystore
+assinatura.properties
+endereco.txt
+
+# Gerados pela montagem.
+.gradle/
+.kotlin/
+build/

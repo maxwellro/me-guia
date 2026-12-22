@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Sem accessibilityLiveRegion de proposito: quem fala a orientacao e a
+         voz do programa. Se o TalkBack lesse junto, as duas vozes se atropelariam. -->
+    <TextView
+        android:id="@+id/situacao"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:minHeight="76dp"
+        android:padding="8dp"
+        android:textColor="@android:color/white"
+        android:textSize="22sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoCamera" style="@style/BotaoPequeno" />
+
+        <Button android:id="@+id/botaoModo" style="@style/BotaoPequeno" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoQualidade" style="@style/BotaoPequeno" />
+
+        <Button android:id="@+id/botaoPausar" style="@style/BotaoPequeno" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoFlash" style="@style/BotaoPequeno" />
+
+        <Button
+            android:id="@+id/botaoSugestao"
+            style="@style/BotaoPequeno"
+            android:text="@string/caixa_sugestao" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/botaoPrincipal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="6dp"
+        android:minHeight="104dp"
+        android:textAllCaps="false"
+        android:textSize="28sp" />
+</merge>

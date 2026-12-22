@@ -1,0 +1,62 @@
+import java.util.Properties
+
+plugins { id("com.android.application") }
+
+// Quem ja testa tem o nome e a chave antigos: com -PnomeAntigo a versao nova instala por cima.
+val nomeAntigo = project.hasProperty("nomeAntigo")
+
+// Chave propria, exigida pela Play Store. Enquanto ela nao existe, vale a chave da depuracao.
+val assinatura = rootProject.file("ferramentas/assinatura/assinatura.properties").takeIf { it.exists() }
+    ?.let { arquivo -> Properties().apply { arquivo.inputStream().use(::load) } }
+
+android {
+    namespace = "br.com.meguia"
+    compileSdk = 37
+
+    defaultConfig {
+        // O nome br.com.meguia ja e de outro aplicativo na Play Store.
+        applicationId = if (nomeAntigo) "br.com.meguia" else "br.com.meguia.camera"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = 25
+        versionName = "0.25"
+        // Endereco da planilha das sugestoes. Sem ele, o texto vai pelo WhatsApp.
+        val caixa = rootProject.file("ferramentas/sugestao/endereco.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
+        buildConfigField("String", "CAIXA_DE_SUGESTAO", "\"$caixa\"")
+        // Muitos celulares baratos ainda usam Android de 32 bits.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+    if (assinatura != null) {
+        signingConfigs.create("propria") {
+            storeFile = rootProject.file(assinatura.getProperty("arquivo"))
+            storePassword = assinatura.getProperty("senha")
+            keyAlias = assinatura.getProperty("nome")
+            keyPassword = assinatura.getProperty("senha")
+        }
+    }
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        release {
+            // Sem a chave propria, vale a da depuracao.
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (assinatura != null && !nomeAntigo) "propria" else "debug")
+        }
+    }
+
+}
+
+dependencies {
+    val camerax = "1.7.0"
+    implementation("androidx.camera:camera-camera2:$camerax")
+    implementation("androidx.camera:camera-lifecycle:$camerax")
+    implementation("androidx.camera:camera-view:$camerax")
+    implementation("androidx.camera:camera-video:$camerax")
+    implementation("androidx.activity:activity-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    // Modelos de rosto e de corpo dentro do aplicativo: funcionam sem internet.
+    implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("com.google.mlkit:pose-detection:18.0.0-beta5")
+    implementation("com.google.mlkit:face-mesh-detection:16.0.0-beta3")
+
+    testImplementation("junit:junit:4.13.2")
+}

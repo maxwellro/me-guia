@@ -1,0 +1,99 @@
+package br.com.meguia.voz
+
+import java.text.Normalizer
+
+/** O que a pessoa pode pedir falando. */
+enum class Comando {
+    FOTO,
+    GRAVAR,
+
+    /** "Pode começar", "inicia": vale para o modo que estiver escolhido. */
+    COMECAR,
+    LIGAR_FLASH,
+    DESLIGAR_FLASH,
+    SUGESTAO,
+
+    /** Respostas a uma pergunta do programa. */
+    SIM,
+    NAO;
+
+    companion object {
+        private const val GRAVE = "(gravar|grava|grave|filmar|filma|filme)"
+        private const val INICIE = "(comeca|comecar|comece|inicia|iniciar|inicie|liga|ligar|ligue)"
+        private const val TIRE = "(tira|tirar|tire|bate|bater|bata|faz|fazer|faca)"
+        private const val ARTIGO = "((a|o|um|uma|meu|minha|outro|outra) )?"
+
+        // O reconhecimento em portugues as vezes escreve flash de outro jeito.
+        private const val FLASH = "(flash|flesh|fleche|flache|lanterna|luz)"
+
+        /** Frases que valem mesmo no meio de uma conversa. */
+        private val frases = listOf(
+            SUGESTAO to Regex("""\b(caixa|caixinha) de sugest(ao|oes)\b"""),
+            LIGAR_FLASH to Regex("""\b(liga|ligar|ligue|acende|acender|acenda) $ARTIGO$FLASH\b"""),
+            DESLIGAR_FLASH to Regex("""\b(desliga|desligar|desligue|apaga|apagar|apague|tira|tirar|tire) $ARTIGO$FLASH\b"""),
+            FOTO to Regex("""\b($TIRE $ARTIGO(foto|fotografia|selfie)|(pode|vamos|quero) fotografar)\b"""),
+            GRAVAR to Regex(
+                """\b((pode|vamos|quero|bora) $GRAVE|$GRAVE $ARTIGO(video|gravacao)""" +
+                    """|$INICIE $ARTIGO(gravar|gravacao|filmar|filmagem|video))\b"""
+            ),
+            COMECAR to Regex("""\b(pode|vamos|bora) $INICIE\b"""),
+        )
+
+        /** Palavras soltas: so valem se a pessoa disse isso e mais nada. */
+        private val soltas = listOf(
+            SUGESTAO to Regex("sugest(ao|oes)|(dar|mandar|enviar) (uma )?sugestao"),
+            LIGAR_FLASH to Regex("flash"),
+            FOTO to Regex("foto|fotografar|fotografa|fotografe|selfie"),
+            GRAVAR to Regex("$GRAVE( agora)?|gravacao"),
+            COMECAR to Regex("$INICIE( agora)?"),
+        )
+
+        private fun limpar(texto: String) = Normalizer.normalize(texto.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
+
+        private val perigosas =
+            Regex("\\b(foto|fotos|fotograf\\w*|selfie|grav\\w*|film\\w*|video|videos|flash|luz|sugest\\w*|comec\\w*|inici\\w*|lig\\w*)\\b")
+
+        /**
+         * A frase tem uma palavra que, ouvida pela metade, viraria comando? "Foto salva"
+         * cortado vira "foto". Enquanto o programa diz isso, o ouvido fica fechado.
+         */
+        fun podeConfundir(frase: String) = perigosas.containsMatchIn(limpar(frase))
+
+        /**
+         * O comando ouvido e so o leitor de tela dizendo o que esta na tela?
+         * [lido] e o texto do ultimo item em que ele parou, ou nulo se nao se sabe.
+         */
+        fun eco(comando: Comando, lido: String?, passouMs: Long): Boolean = when {
+            passouMs > ECO_MS -> false
+            lido == null -> true
+            else -> achar(lido) == comando || resposta(lido) == comando || (comando != SIM && comando != NAO && podeConfundir(lido))
+        }
+
+        private const val ECO_MS = 6000L
+
+        /** Entende sim ou nao. "Nao quero" tem que ganhar de "quero". */
+        fun resposta(texto: String): Comando? {
+            val limpo = limpar(texto)
+            return when {
+                Regex("\\b(nao|nenhuma|sem trilha|cancela|cancelar|desliga|desligar|apaga|apagar)\\b").containsMatchIn(limpo) -> NAO
+                Regex("\\b(sim|quero|claro|pode|liga|ligar|ligue|acende|acender|coloca|colocar|coloque|bota|aceito|com certeza)\\b").containsMatchIn(limpo) -> SIM
+                else -> null
+            }
+        }
+
+        /**
+         * Procura um comando no que foi dito, sem ligar para acento nem maiuscula.
+         * [terminou] e falso enquanto a pessoa ainda esta falando.
+         */
+        fun achar(texto: String, terminou: Boolean = true): Comando? {
+            val limpo = limpar(texto)
+            // "Ainda não pode gravar" nao e um pedido.
+            if (Regex("\\bnao\\b").containsMatchIn(limpo)) return null
+            return frases.firstOrNull { it.second.containsMatchIn(limpo) }?.first
+                ?: if (terminou) soltas.firstOrNull { it.second.matches(limpo) }?.first else null
+        }
+    }
+}
