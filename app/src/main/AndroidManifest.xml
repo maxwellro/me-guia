@@ -8,7 +8,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Para mandar a sugestao, so quando a pessoa toca em Enviar -->
+    <!-- Para mandar a sugestao, so quando a pessoa toca em Enviar, e para saber se ha versao nova -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Para mostrar as musicas do celular quando a pessoa quer uma trilha no video -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />

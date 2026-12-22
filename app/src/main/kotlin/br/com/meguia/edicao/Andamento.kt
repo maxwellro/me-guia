@@ -1,7 +1,7 @@
 package br.com.meguia.edicao
 
 /** Decide quando falar a porcentagem, para informar sem encher os ouvidos. */
-class Andamento(private val pausaMs: Long = 4000, private val passo: Int = 10) {
+class Andamento(private val pausaMs: Long = 4000, private val passo: Int = 10, private val fazendo: String = "preparando") {
     private var falada = 0
     private var falouMs = 0L
 
@@ -18,6 +18,6 @@ class Andamento(private val pausaMs: Long = 4000, private val passo: Int = 10) {
         if (porcento < falada + passo && !parado) return null
         falada = porcento
         falouMs = agoraMs
-        return if (parado) "Ainda preparando. $porcento por cento." else "$porcento por cento."
+        return if (parado) "Ainda $fazendo. $porcento por cento." else "$porcento por cento."
     }
 }

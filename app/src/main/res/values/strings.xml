@@ -36,6 +36,8 @@
     <string name="flash_ligado">Flash: ligado</string>
     <string name="flash_desligado">Flash: desligado</string>
     <string name="pergunta_flash">Está escuro. Ligar o flash?</string>
+    <string name="pergunta_atualizar">Atualizar o Me Guia?</string>
+    <string name="atualizar">Atualizar para a versão %1$s</string>
     <string name="sim">Sim</string>
     <string name="nao">Não</string>
 </resources>

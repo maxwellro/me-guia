@@ -39,6 +39,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import br.com.meguia.R
+import br.com.meguia.atualizacao.Atualizador
+import br.com.meguia.atualizacao.Versao
 import br.com.meguia.camera.Ajuste
 import br.com.meguia.camera.CameraControle
 import br.com.meguia.camera.Microfone
@@ -76,6 +78,7 @@ import br.com.meguia.voz.Ouvinte
 import br.com.meguia.voz.Sinais
 import br.com.meguia.voz.LeitorDeTela
 import br.com.meguia.voz.Voz
+import java.io.File
 import java.util.concurrent.Executors
 
 class TelaPrincipal : ComponentActivity() {
@@ -97,6 +100,7 @@ class TelaPrincipal : ComponentActivity() {
     private lateinit var botaoPausar: Button
     private lateinit var botaoFlash: Button
     private lateinit var botaoSugestao: Button
+    private lateinit var botaoAtualizar: Button
     private lateinit var botaoPrincipal: Button
 
     private lateinit var detector: DetectorDePessoa
@@ -182,6 +186,13 @@ class TelaPrincipal : ComponentActivity() {
     private var disseMs = 0L
     private val oficina = Executors.newSingleThreadExecutor()
     private val andamento = Andamento()
+    private val baixando = Andamento(fazendo = "baixando")
+    private val atualizador by lazy { Atualizador(applicationContext) }
+
+    /** Versao mais nova do que a instalada, quando existe. */
+    private var versaoNova: String? = null
+    private var ofereceuVersao = false
+    private var atualizando = false
 
     @Volatile
     private var porcento = 0
@@ -268,6 +279,12 @@ class TelaPrincipal : ComponentActivity() {
             saiuHaMs = savedInstanceState.getLong("saiuHaMs", -1).takeIf { it >= 0 }
         }
         mostrarBotoes()
+        atualizador.procurar { nova ->
+            if (isDestroyed) return@procurar
+            versaoNova = nova
+            ofereceuVersao = Versao.jaOfereceu(memoria.getString("ofertaVersao", null), nova, hoje())
+            mostrarBotoes()
+        }
         if (memoria.getBoolean("explicouPermissoes", false)) pedirPermissoes() else explicarPermissoes()
     }
 
@@ -524,6 +541,7 @@ class TelaPrincipal : ComponentActivity() {
         botaoPausar = findViewById(R.id.botaoPausar)
         botaoFlash = findViewById(R.id.botaoFlash)
         botaoSugestao = findViewById(R.id.botaoSugestao)
+        botaoAtualizar = findViewById(R.id.botaoAtualizar)
         botaoPrincipal = findViewById(R.id.botaoPrincipal)
         botaoCamera.setOnClickListener { trocarCamera() }
         botaoModo.setOnClickListener { trocarModo() }
@@ -531,6 +549,7 @@ class TelaPrincipal : ComponentActivity() {
         botaoPausar.setOnClickListener { pausarOuContinuar() }
         botaoFlash.setOnClickListener { mudarFlash(!flash) }
         botaoSugestao.setOnClickListener { pedirSugestao() }
+        botaoAtualizar.setOnClickListener { atualizar() }
         botaoPrincipal.setOnClickListener { aoTocarPrincipal() }
         findViewById<PreviewView>(R.id.imagem).scaleType = PreviewView.ScaleType.FIT_CENTER
     }
@@ -633,6 +652,7 @@ class TelaPrincipal : ComponentActivity() {
         pergunta?.dismiss()
         fecharPrevia()
         relogio.removeCallbacksAndMessages(null)
+        atualizador.fechar()
         camera.fechar()
         detector.fechar()
         // O video que estiver sendo preparado termina mesmo assim.
@@ -1143,16 +1163,19 @@ class TelaPrincipal : ComponentActivity() {
         }
     }
 
-    private val contarAndamento = object : Runnable {
+    private fun contador(qual: Andamento) = object : Runnable {
         override fun run() {
             relogio.postDelayed(this, 500)
             // Espera a vez: nem por cima do TalkBack, nem por cima da propria voz.
             if (!visivel || leitor.ocupado || voz.falando) return
             val guardada = adiada
             adiada = null
-            (guardada ?: andamento.frase(porcento, SystemClock.elapsedRealtime()))?.let(::dizer)
+            (guardada ?: qual.frase(porcento, SystemClock.elapsedRealtime()))?.let(::dizer)
         }
     }
+
+    private val contarAndamento = contador(andamento)
+    private val contarDownload = contador(baixando)
 
     private fun aoEditar(feito: VideoEditado?, comTrilha: Boolean) {
         relogio.removeCallbacks(contarAndamento)
@@ -1174,6 +1197,100 @@ class TelaPrincipal : ComponentActivity() {
             ).joinToString(" ")
         }
         recado = if (feito?.mudo == true) "$fim Atenção: não chegou som nenhum neste vídeo. Confira o microfone." else fim
+    }
+
+    // ---------- Atualizacao ----------
+
+    private fun hoje() = System.currentTimeMillis() / 86_400_000
+
+    /** Uma vez por dia para cada versao. Quem diz nao continua com o botao na tela. */
+    private fun oferecerAtualizacao() {
+        val versao = versaoNova ?: return
+        ofereceuVersao = true
+        memoria.edit { putString("ofertaVersao", Versao.marca(versao, hoje())) }
+        perguntar(R.string.pergunta_atualizar, "Saiu a versão $versao do Me Guia. Quer atualizar agora?", prazoMs = 30_000) { sim ->
+            perguntando = false
+            if (sim) atualizar() else juntarRecado("Certo. Para atualizar depois, toque no botão Atualizar.")
+        }
+    }
+
+    private fun atualizar() {
+        val versao = versaoNova ?: return
+        if (atualizando || perguntando || estado != Estado.ORIENTANDO) return
+        atualizando = true
+        ofereceuVersao = true
+        recado = null
+        ouvinte.desligar()
+        mudarEstado(Estado.SALVANDO)
+        dizer("Baixando a versão $versao. $FIQUE_AQUI")
+        porcento = 0
+        baixando.comecar(SystemClock.elapsedRealtime())
+        relogio.postDelayed(contarDownload, 500)
+        atualizador.baixar(versao, { porcento = it }) { arquivo ->
+            relogio.removeCallbacks(contarDownload)
+            adiada = null
+            if (isDestroyed) return@baixar
+            if (arquivo == null) {
+                fimDaAtualizacao("Não consegui baixar a atualização. Confira a internet e tente de novo mais tarde.")
+            } else {
+                instalarDepoisDeAvisar(arquivo)
+            }
+        }
+    }
+
+    /** A tela do Android cobre o Me Guia e cala a voz dele: por isso o aviso vem antes. */
+    private fun instalarDepoisDeAvisar(arquivo: File) {
+        val comecoMs = SystemClock.elapsedRealtime()
+        var falouMs = 0L
+        val passo = object : Runnable {
+            override fun run() {
+                val agora = SystemClock.elapsedRealtime()
+                when {
+                    isDestroyed -> return
+                    // Se a pessoa saiu do programa, espera ela voltar.
+                    !visivel -> relogio.postDelayed(this, 300)
+                    falouMs == 0L -> {
+                        if (!leitor.ocupado || agora - comecoMs > 8000) {
+                            dizer(if (atualizador.temLicenca) VOU_INSTALAR else PRIMEIRA_INSTALACAO)
+                            falouMs = agora
+                        }
+                        relogio.postDelayed(this, 300)
+                    }
+                    // A voz demora um pouco para comecar.
+                    agora - falouMs < 1000 || (voz.falando && agora - falouMs < 20_000) -> relogio.postDelayed(this, 300)
+                    else -> {
+                        relogio.postDelayed(desistirDeInstalar, 180_000)
+                        atualizador.instalar(
+                            arquivo,
+                            aoConfirmar = { pedido ->
+                                runCatching { startActivity(pedido) }.onFailure { fimDaAtualizacao(NAO_INSTALOU) }
+                            },
+                            aoTerminar = { instalou -> fimDaAtualizacao(if (instalou) "Me Guia atualizado." else NAO_INSTALOU) },
+                        )
+                    }
+                }
+            }
+        }
+        relogio.post(passo)
+    }
+
+    /** Sem resposta do Android, a tela nao pode ficar presa em Aguarde. */
+    private val desistirDeInstalar: Runnable = object : Runnable {
+        override fun run() {
+            // Enquanto a pessoa esta na tela do Android, a instalacao ainda pode estar andando.
+            if (visivel) fimDaAtualizacao(NAO_INSTALOU) else relogio.postDelayed(this, 60_000)
+        }
+    }
+
+    private fun fimDaAtualizacao(frase: String) {
+        if (!atualizando) return
+        atualizando = false
+        relogio.removeCallbacks(desistirDeInstalar)
+        relogio.removeCallbacks(contarDownload)
+        ultimaImagemMs = SystemClock.elapsedRealtime()
+        recomecarOrientacao()
+        mudarEstado(Estado.ORIENTANDO)
+        recado = frase
     }
 
     private fun duracao(total: Long): String {
@@ -1315,6 +1432,10 @@ class TelaPrincipal : ComponentActivity() {
             dizer(aviso)
             // Acabou de falar com a pessoa: se ainda nao achou o rosto, espera um pouco.
             narrador.jaDisse(Orientacao.PROCURANDO, agora)
+            return
+        }
+        if (versaoNova != null && !ofereceuVersao) {
+            if (!falando) oferecerAtualizacao()
             return
         }
         if (pausado) return
@@ -1467,7 +1588,9 @@ class TelaPrincipal : ComponentActivity() {
 
     private fun mostrarBotoes() {
         val livre = cameraLigada && estado == Estado.ORIENTANDO
-        for (botao in listOf(botaoCamera, botaoModo, botaoQualidade, botaoPausar, botaoFlash, botaoSugestao)) {
+        botaoAtualizar.visibility = if (versaoNova != null) View.VISIBLE else View.GONE
+        versaoNova?.let { botaoAtualizar.text = getString(R.string.atualizar, it) }
+        for (botao in listOf(botaoCamera, botaoModo, botaoQualidade, botaoPausar, botaoFlash, botaoSugestao, botaoAtualizar)) {
             botao.isEnabled = livre
             botao.alpha = if (livre) 1f else 0.4f
         }
@@ -1540,6 +1663,12 @@ class TelaPrincipal : ComponentActivity() {
         const val COMO_SUGERIR = "Toque em Falar sugestão e fale depois do bipe. Para terminar, toque de novo no mesmo botão. Eu escrevo o que você disse e leio para você conferir. Depois toque em Enviar."
         const val SUGESTAO_WHATSAPP = " O WhatsApp abre com o texto pronto, e você escolhe para quem mandar."
         const val SUGESTAO_DIRETA = " Só o texto e o modelo do celular vão pela internet para a equipe do Me Guia. A gravação da sua voz não é guardada."
+        const val VOU_INSTALAR = "Baixei. Vou instalar agora. Se o Android perguntar, toque em Atualizar. " +
+            "O Me Guia fecha sozinho. Quando terminar, é só abrir de novo."
+        const val PRIMEIRA_INSTALACAO = "Baixei. Vou instalar agora. Nesta primeira vez, o Android pede a sua permissão. " +
+            "Toque em Configurações, ligue a opção Permitir desta fonte, volte e toque em Atualizar. " +
+            "O Me Guia fecha sozinho. Quando terminar, é só abrir de novo."
+        const val NAO_INSTALOU = "A atualização não foi instalada. Para tentar de novo, toque no botão Atualizar."
         const val FIQUE_AQUI = "Fique no Me Guia até eu avisar que terminou."
         const val COMO_OUVIR = "Toque em uma música para ouvir. Toque nela de novo para pausar. Para escolher, toque em Usar esta, embaixo na tela."
         const val SEM_VOZ = "O celular não tem voz em português instalada."

@@ -46,6 +46,18 @@
             android:text="@string/caixa_sugestao" />
     </LinearLayout>
 
+    <!-- So aparece quando existe versao nova. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/botaoAtualizar"
+            style="@style/BotaoPequeno"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <Button
         android:id="@+id/botaoPrincipal"
         android:layout_width="match_parent"

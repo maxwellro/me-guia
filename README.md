@@ -17,6 +17,7 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 - **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, sem mexer na imagem.
 - **Qualidade:** vídeo de HD a 4K, conforme a câmera, com a câmera da frente ou de trás, em pé ou deitado.
 - **Sem internet:** o reconhecimento do rosto e do corpo roda dentro do celular. Os vídeos e as fotos ficam na galeria, na pasta "Me Guia".
+- **Atualização:** ao abrir, o aplicativo consulta a página de versões deste projeto. Quando sai versão nova ele avisa, baixa e pede ao Android para instalar. Você só precisa baixar o arquivo na primeira vez.
 
 ## Instalar
 
@@ -37,13 +38,16 @@ Precisa de Android 10 ou mais novo.
 Você precisa do JDK 17 e do Android SDK (plataforma 37 e build-tools), com a variável `ANDROID_HOME` apontando para o SDK. O download automático de partes do SDK está desligado em `gradle.properties`.
 
 ```
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testSiteDebugUnitTest assembleSiteDebug
 ```
 
-O APK sai em `app/build/outputs/apk/debug`.
+O APK sai em `app/build/outputs/apk/site/debug`.
+
+Há duas variantes. A `site` é a que sai aqui e se atualiza sozinha. A `loja` não tem a atualização nem a permissão de instalar, porque a Play Store proíbe que um aplicativo se atualize por fora dela.
 
 - **Assinatura:** sem configuração, a montagem usa a chave de depuração da sua máquina. Para usar uma chave sua, crie `ferramentas/assinatura/assinatura.properties` com os campos `arquivo`, `nome` e `senha`. Essa pasta nunca vai para o repositório.
 - **Caixa de sugestão:** se existir `ferramentas/sugestao/endereco.txt` com o endereço de um serviço seu, as sugestões vão para ele. O formato do envio está em `app/src/main/kotlin/br/com/meguia/sugestao/Correio.kt`. Sem o endereço, o texto é entregue ao WhatsApp.
+- **Atualização:** só a montagem assinada com a chave do projeto procura versão nova. Para o seu aplicativo se atualizar, troque o endereço `LANCAMENTOS` em `app/build.gradle.kts` pelo dos seus lançamentos.
 
 ## Por dentro
 
@@ -55,13 +59,18 @@ O APK sai em `app/build/outputs/apk/debug`.
 | `.../voz` | Voz do aplicativo, comandos e convivência com leitores de tela |
 | `.../edicao` | Corte do final e trilha de fundo, sem recodificar a imagem |
 | `.../sugestao` | Caixa de sugestão |
+| `.../atualizacao` | Aviso de versão nova, download e instalação |
 | `.../tela` | A tela única do aplicativo |
 | `app/src/test` | Testes automáticos das regras |
 
 O código, os nomes e os comentários estão em português, de propósito.
 
-## Fazer a sua versão
+## Usar o código
 
-Fique à vontade para copiar, mudar e distribuir, inclusive com outro nome. A licença é a [MIT](LICENSE). Se a sua mudança ajudar mais gente, mande um pull request.
+As versões do Me Guia são lançadas só pela equipe do projeto, e ficam públicas em [Versões](https://github.com/maxwellro/me-guia/releases).
+
+Você pode usar este código para criar o seu próprio aplicativo, com outro nome. A licença é a [MIT](LICENSE).
+
+Quer mudar algo no Me Guia? Abra uma [issue](https://github.com/maxwellro/me-guia/issues) e converse com a gente antes de mandar código.
 
 O aplicativo usa o [CameraX](https://developer.android.com/media/camera/camerax) (Apache 2.0) e o [ML Kit](https://developers.google.com/ml-kit) do Google, que tem termos de uso próprios.

@@ -18,8 +18,8 @@ android {
         applicationId = if (nomeAntigo) "br.com.meguia" else "br.com.meguia.camera"
         minSdk = 29
         targetSdk = 36
-        versionCode = 25
-        versionName = "0.25"
+        versionCode = 26
+        versionName = "0.26"
         // Endereco da planilha das sugestoes. Sem ele, o texto vai pelo WhatsApp.
         val caixa = rootProject.file("ferramentas/sugestao/endereco.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
         buildConfigField("String", "CAIXA_DE_SUGESTAO", "\"$caixa\"")
@@ -32,6 +32,22 @@ android {
             storePassword = assinatura.getProperty("senha")
             keyAlias = assinatura.getProperty("nome")
             keyPassword = assinatura.getProperty("senha")
+        }
+    }
+    // site: o arquivo baixado do site, que se atualiza sozinho. loja: para a Play Store, que proibe isso.
+    flavorDimensions += "origem"
+    productFlavors {
+        create("site") {
+            dimension = "origem"
+            // Onde o aplicativo procura versao nova. So vale na montagem com a chave propria: com outra
+            // chave, o Android recusaria o arquivo. Quem fizer outro aplicativo com este codigo troca o
+            // endereco pelo do proprio projeto.
+            val lancamentos = if (nomeAntigo || assinatura == null) "" else "https://github.com/maxwellro/me-guia/releases"
+            buildConfigField("String", "LANCAMENTOS", "\"$lancamentos\"")
+        }
+        create("loja") {
+            dimension = "origem"
+            buildConfigField("String", "LANCAMENTOS", "\"\"")
         }
     }
     buildFeatures { buildConfig = true }
