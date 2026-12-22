@@ -37,7 +37,11 @@ class Ouvinte(
         .apply {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 putStringArrayListExtra(
-                    RecognizerIntent.EXTRA_BIASING_STRINGS, arrayListOf("pode gravar", "iniciar gravação", "tirar foto", "ligar o flash", "desligar o flash", "sim", "não")
+                    RecognizerIntent.EXTRA_BIASING_STRINGS,
+                    arrayListOf(
+                        "pode gravar", "iniciar gravação", "tirar foto", "ligar o flash", "desligar o flash",
+                        "caixa de sugestão", "sim", "não",
+                    ),
                 )
             }
         }
@@ -70,6 +74,9 @@ class Ouvinte(
 
     /** Com leitor de tela, palavra solta nao vale: ele diz "foto" e "gravar" o tempo todo. */
     var soPedidoInteiro = false
+
+    /** Avisa quando alguem comeca a falar (verdadeiro) e quando para (falso). */
+    var aoFalar: (Boolean) -> Unit = {}
 
     /** Falso quando o celular nao consegue reconhecer voz em portugues. */
     var disponivel = caminho < caminhos.size
@@ -121,6 +128,8 @@ class Ouvinte(
 
     private fun conferir(dados: Bundle?, terminou: Boolean): Boolean {
         val frases = dados?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+        // Ja ha palavras, mesmo sem comando: alguem esta falando.
+        if (!terminou && ligado && frases.any { it.isNotBlank() }) aoFalar(true)
         val comando = frases.firstNotNullOfOrNull {
             if (esperandoResposta) Comando.resposta(it) else Comando.achar(it, terminou && !soPedidoInteiro)
         } ?: return false
@@ -145,10 +154,12 @@ class Ouvinte(
         }
 
         override fun onResults(results: Bundle?) {
+            aoFalar(false)
             if (!conferir(results, terminou = true)) escutarDeNovo(100)
         }
 
         override fun onError(error: Int) {
+            aoFalar(false)
             when (error) {
                 // Ninguem falou, ou falou outra coisa: normal.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> escutarDeNovo(100)
@@ -177,10 +188,10 @@ class Ouvinte(
             }
         }
 
-        override fun onBeginningOfSpeech() = Unit
+        override fun onBeginningOfSpeech() = aoFalar(true)
         override fun onRmsChanged(rmsdB: Float) = Unit
         override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() = Unit
+        override fun onEndOfSpeech() = aoFalar(false)
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 

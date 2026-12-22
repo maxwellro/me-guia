@@ -307,18 +307,46 @@ class OrientadorTest {
         assertTrue(mostrar(pessoa(x = 0.2f), 2500).frase.endsWith("para a sua esquerda."))
     }
 
-    @Test fun `narrador fala a mudanca, espera a voz e repete com pausa`() {
+    @Test fun `narrador so fala a orientacao que se manteve`() {
         val n = Narrador()
-        assertEquals(Orientacao.DIREITA, n.proxima(Orientacao.DIREITA, false, 10_000))
-        assertNull(n.proxima(Orientacao.ESQUERDA, true, 11_000))
-        assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 11_100))
-        assertNull(n.proxima(Orientacao.ESQUERDA, false, 12_000))
-        assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 15_000))
+        assertNull(n.proxima(Orientacao.DIREITA, false, 10_000))
+        assertNull(n.proxima(Orientacao.DIREITA, false, 10_700))
+        assertEquals(Orientacao.DIREITA, n.proxima(Orientacao.DIREITA, false, 10_800))
+    }
+
+    @Test fun `narrador nao fala a orientacao que fica trocando`() {
+        val n = Narrador()
+        for (i in 0 until 20) {
+            val qual = if (i % 2 == 0) Orientacao.DIREITA else Orientacao.MAIS_PERTO
+            assertNull(n.proxima(qual, false, 10_000 + i * 500L))
+        }
+    }
+
+    @Test fun `narrador deixa um silencio depois de cada frase, mesmo quando a orientacao muda`() {
+        val n = Narrador()
+        n.proxima(Orientacao.DIREITA, false, 10_000)
+        assertEquals(Orientacao.DIREITA, n.proxima(Orientacao.DIREITA, false, 11_000))
+        // A voz fala ate 12_500, e a pessoa ja mudou de lugar.
+        assertNull(n.proxima(Orientacao.ESQUERDA, true, 11_500))
+        assertNull(n.proxima(Orientacao.ESQUERDA, true, 12_500))
+        assertNull(n.proxima(Orientacao.ESQUERDA, false, 13_000))
+        assertNull(n.proxima(Orientacao.ESQUERDA, false, 14_200))
+        assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 14_300))
+    }
+
+    @Test fun `narrador repete a mesma orientacao com uma pausa maior`() {
+        val n = Narrador()
+        n.proxima(Orientacao.ESQUERDA, false, 10_000)
+        assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 11_000))
+        assertNull(n.proxima(Orientacao.ESQUERDA, true, 12_000))
+        assertNull(n.proxima(Orientacao.ESQUERDA, false, 15_900))
+        assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 16_000))
     }
 
     @Test fun `narrador diz centralizado uma vez so`() {
         val n = Narrador()
-        assertEquals(Orientacao.CENTRALIZADO, n.proxima(Orientacao.CENTRALIZADO, false, 10_000))
+        n.proxima(Orientacao.CENTRALIZADO, false, 10_000)
+        assertEquals(Orientacao.CENTRALIZADO, n.proxima(Orientacao.CENTRALIZADO, false, 11_000))
         assertNull(n.proxima(Orientacao.CENTRALIZADO, false, 60_000))
     }
 }

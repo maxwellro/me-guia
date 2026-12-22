@@ -76,6 +76,7 @@ import br.com.meguia.sugestao.Sugestao
 import br.com.meguia.voz.Comando
 import br.com.meguia.voz.Ouvinte
 import br.com.meguia.voz.Sinais
+import br.com.meguia.voz.Vez
 import br.com.meguia.voz.LeitorDeTela
 import br.com.meguia.voz.Voz
 import java.io.File
@@ -88,6 +89,7 @@ class TelaPrincipal : ComponentActivity() {
 
     private val orientador = Orientador()
     private val narrador = Narrador()
+    private val vez = Vez()
     private val avaliador = AvaliadorDeLuz()
     private val relogio = Handler(Looper.getMainLooper())
     private val memoria by lazy { getSharedPreferences("ajustes", Context.MODE_PRIVATE) }
@@ -254,6 +256,10 @@ class TelaPrincipal : ComponentActivity() {
         bipe = Bipe()
         sinais = Sinais()
         ouvinte = Ouvinte(this, ::avisarSemComando, ::avisarInternet, ::aoOuvirComando)
+        ouvinte.aoFalar = { comecou ->
+            val agora = SystemClock.elapsedRealtime()
+            if (comecou) vez.comecouAFalar(agora) else vez.parouDeFalar(agora)
+        }
         if (!ouvinte.disponivel) avisarSemComando()
         if (savedInstanceState == null) contarPreparoAnterior()
         leitor = LeitorDeTela(this, { voz.falando }, ::aoLeitorFalar)
@@ -1362,6 +1368,8 @@ class TelaPrincipal : ComponentActivity() {
         override fun run() {
             relogio.postDelayed(this, 100)
             val agora = SystemClock.elapsedRealtime()
+            // A voz do programa e a do leitor de tela tambem chegam ao microfone.
+            vez.vozDoPrograma(voz.falando || leitor.ocupado, agora)
             acompanharGiro(agora)
             // O TalkBack tem a vez: nada de voz, de bipe de orientacao nem de escuta.
             if (leitor.ocupado && (estado == Estado.ORIENTANDO || estado == Estado.PREPARANDO)) return
@@ -1468,6 +1476,11 @@ class TelaPrincipal : ComponentActivity() {
         val estaEscuro = escuro.atualizar(sensorDeLuz.lux, detector.claridade, avaliador.dica == DicaDeLuz.ESCURA, agora)
         if (estaEscuro && !flash && !ofereceuFlash) {
             if (!falando) oferecerFlash()
+            return
+        }
+        if (vez.daPessoa(agora)) {
+            // A pessoa comecou a falar: a voz espera ela terminar. O bipe continua mostrando o caminho.
+            if (!falando && orientacao != Orientacao.CENTRALIZADO && !orientacao.semRosto) bipe.tocar(resultado.proximidade, agora)
             return
         }
         if (!disseLuz) {
@@ -1637,6 +1650,7 @@ class TelaPrincipal : ComponentActivity() {
         if (dizendoComando) ouvinte.desligar()
         situacao.text = frase
         disseMs = SystemClock.elapsedRealtime()
+        vez.programaFalou()
         voz.falar(frase)
     }
 
