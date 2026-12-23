@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Celular deitado: a tela e baixa. As alturas sao divididas por peso e a letra
+     encolhe se precisar, para tudo caber sem rolar, em qualquer celular. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Sem accessibilityLiveRegion de proposito: quem fala a orientacao e a
+         voz do programa. Se o TalkBack lesse junto, as duas vozes se atropelariam. -->
+    <TextView
+        android:id="@+id/situacao"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:autoSizeMaxTextSize="20sp"
+        android:autoSizeMinTextSize="11sp"
+        android:autoSizeTextType="uniform"
+        android:gravity="center"
+        android:padding="6dp"
+        android:textColor="@android:color/white" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoCamera" style="@style/BotaoPequenoDeitado" />
+
+        <Button android:id="@+id/botaoModo" style="@style/BotaoPequenoDeitado" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoQualidade" style="@style/BotaoPequenoDeitado" />
+
+        <Button android:id="@+id/botaoPausar" style="@style/BotaoPequenoDeitado" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoFlash" style="@style/BotaoPequenoDeitado" />
+
+        <Button
+            android:id="@+id/botaoSugestao"
+            style="@style/BotaoPequenoDeitado"
+            android:text="@string/caixa_sugestao" />
+    </LinearLayout>
+
+    <!-- So aparece quando existe versao nova. -->
+    <Button
+        android:id="@+id/botaoAtualizar"
+        style="@style/BotaoPequenoDeitado"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/botaoPrincipal"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_margin="4dp"
+        android:layout_weight="1.7"
+        android:autoSizeMaxTextSize="26sp"
+        android:autoSizeMinTextSize="13sp"
+        android:autoSizeTextType="uniform"
+        android:maxLines="2"
+        android:minHeight="0dp"
+        android:textAllCaps="false" />
+</merge>

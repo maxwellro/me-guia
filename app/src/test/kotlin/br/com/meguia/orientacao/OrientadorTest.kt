@@ -27,24 +27,24 @@ class OrientadorTest {
 
     @Test fun `rosto a esquerda da imagem manda para a esquerda da pessoa`() {
         assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.15f), 1000).orientacao)
-        assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.36f), 1500).orientacao)
+        assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.42f), 1500).orientacao)
     }
 
     @Test fun `rosto a direita da imagem manda para a direita da pessoa`() {
         assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.85f), 1000).orientacao)
-        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.64f), 1500).orientacao)
+        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.58f), 1500).orientacao)
     }
 
     @Test fun `pequenos desajeitos contam como centralizado`() {
         // Um pouco para o lado, um pouco mais alto e um ombro uns 5 graus mais baixo, como quem segura um violao.
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.57f, y = 0.44f, esqY = 0.52f), 2500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.54f, y = 0.44f, esqY = 0.52f), 2500).orientacao)
         o.reiniciar()
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.43f, y = 0.31f, t = 0.28f, dirY = 0.52f), 2500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.46f, y = 0.31f, t = 0.28f, dirY = 0.52f), 2500).orientacao)
         o.reiniciar()
         // Deitado: fora do meio, mais perto e com mais sobra em cima do que o ideal.
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.44f, sobraCm = 13f, x = 0.58f), 2500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.44f, sobraCm = 13f, x = 0.54f), 2500).orientacao)
         o.reiniciar()
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.32f, sobraCm = 3f, x = 0.42f), 2500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.32f, sobraCm = 3f, x = 0.46f), 2500).orientacao)
         o.reiniciar()
         // Celular 3 graus torto ainda passa.
         assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(), 2500, torto = 3f).orientacao)
@@ -124,8 +124,8 @@ class OrientadorTest {
 
     @Test fun `centralizado aguenta um balanco pequeno e corrige um grande`() {
         assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(), 1000).orientacao)
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.63f), 1500).orientacao)
-        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.70f), 1500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.57f), 1500).orientacao)
+        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.62f), 1500).orientacao)
     }
 
     @Test fun `uma imagem perdida nao muda a frase`() {
@@ -356,6 +356,29 @@ class OrientadorTest {
         assertNull(n.proxima(Orientacao.ESQUERDA, true, 12_000))
         assertNull(n.proxima(Orientacao.ESQUERDA, false, 15_900))
         assertEquals(Orientacao.ESQUERDA, n.proxima(Orientacao.ESQUERDA, false, 16_000))
+    }
+
+    @Test fun `narrador diz centralizado logo, sem esperar o silencio`() {
+        val n = Narrador()
+        n.proxima(Orientacao.DIREITA, false, 10_000)
+        assertEquals(Orientacao.DIREITA, n.proxima(Orientacao.DIREITA, false, 11_000))
+        assertNull(n.proxima(Orientacao.DIREITA, true, 12_000))
+        // A voz acabou de calar e a pessoa chegou ao lugar.
+        assertNull(n.proxima(Orientacao.CENTRALIZADO, false, 12_100))
+        assertEquals(Orientacao.CENTRALIZADO, n.proxima(Orientacao.CENTRALIZADO, false, 12_400))
+    }
+
+    @Test fun `chegar ao lugar corta a orientacao antiga, mas nao corta um aviso`() {
+        val n = Narrador()
+        n.proxima(Orientacao.DIREITA, false, 10_000)
+        assertEquals(Orientacao.DIREITA, n.proxima(Orientacao.DIREITA, false, 11_000))
+        assertNull(n.proxima(Orientacao.CENTRALIZADO, true, 11_500, podeCortar = true))
+        assertEquals(Orientacao.CENTRALIZADO, n.proxima(Orientacao.CENTRALIZADO, true, 11_800, podeCortar = true))
+
+        val aviso = Narrador()
+        aviso.proxima(Orientacao.CENTRALIZADO, true, 10_000)
+        assertNull(aviso.proxima(Orientacao.CENTRALIZADO, true, 11_000))
+        assertEquals(Orientacao.CENTRALIZADO, aviso.proxima(Orientacao.CENTRALIZADO, false, 11_100))
     }
 
     @Test fun `narrador diz centralizado uma vez so`() {

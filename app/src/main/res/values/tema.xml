@@ -15,4 +15,16 @@
         <item name="android:textColor">@android:color/white</item>
         <item name="android:textSize">17sp</item>
     </style>
+
+    <!-- Celular deitado: a altura vem do peso na tela, e a letra encolhe para caber. -->
+    <style name="BotaoPequenoDeitado" parent="BotaoPequeno">
+        <item name="android:layout_margin">3dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">11sp</item>
+        <item name="android:autoSizeMaxTextSize">17sp</item>
+    </style>
 </resources>

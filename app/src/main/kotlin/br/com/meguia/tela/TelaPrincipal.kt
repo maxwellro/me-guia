@@ -140,6 +140,9 @@ class TelaPrincipal : ComponentActivity() {
     private var anterior: Orientacao? = null
     private var dizendoComando = false
 
+    /** A frase em andamento e uma orientacao: se a pessoa chegar ao lugar, pode ser cortada. */
+    private var dizendoOrientacao = false
+
     /** O som da propria voz ainda pode estar saindo: o ouvido espera um pouco. */
     private var ouvirDesdeMs = 0L
     private var pergunta: AlertDialog? = null
@@ -1499,7 +1502,7 @@ class TelaPrincipal : ComponentActivity() {
                 }
             }
         }
-        if (narrador.proxima(orientacao, falando, agora) != null) {
+        if (narrador.proxima(orientacao, falando, agora, podeCortar = dizendoOrientacao) != null) {
             val ensina = orientacao == Orientacao.CENTRALIZADO && ouvinte.disponivel &&
                 temPermissao(Manifest.permission.RECORD_AUDIO)
             if (orientacao == Orientacao.CENTRALIZADO) {
@@ -1647,6 +1650,7 @@ class TelaPrincipal : ComponentActivity() {
         }
         emAndamento = if (orientacao) null else frase
         dizendoComando = Comando.podeConfundir(frase)
+        dizendoOrientacao = orientacao
         if (dizendoComando) ouvinte.desligar()
         situacao.text = frase
         disseMs = SystemClock.elapsedRealtime()

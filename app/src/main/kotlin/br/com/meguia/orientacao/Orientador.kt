@@ -56,8 +56,8 @@ data class Pessoa(
 data class Enquadramento(
     val alvoX: Float = 0.50f,
     val alvoY: Float = 0.38f,
-    val folgaX: Float = 0.10f,
-    val folgaY: Float = 0.10f,
+    val folgaX: Float = 0.05f,
+    val folgaY: Float = 0.09f,
     /**
      * Em pe, a pesquisa sobre lives e vlogs pede cabeca de 22 a 30%
      * da altura, que da rosto de 0,18 a 0,25. Vai ate 0,28 porque no teste a pessoa ficou
