@@ -50,6 +50,7 @@ import br.com.meguia.camera.Qualidade
 import br.com.meguia.camera.Sinal
 import br.com.meguia.camera.VideoPronto
 import br.com.meguia.edicao.Andamento
+import br.com.meguia.edicao.Conferencia
 import br.com.meguia.edicao.Editor
 import br.com.meguia.edicao.Musica
 import br.com.meguia.edicao.Previa
@@ -189,6 +190,9 @@ class TelaPrincipal : ComponentActivity() {
     private var videoNovo: Uri? = null
     private var aoResponder: ((Boolean) -> Unit)? = null
     private var prazoDaResposta: Long? = null
+
+    /** Falso quando o "nao" veio do silencio ou do botao de voltar, e nao da pessoa. */
+    private var respostaClara = true
     private var disseMs = 0L
     private val oficina = Executors.newSingleThreadExecutor()
     private val andamento = Andamento()
@@ -979,7 +983,7 @@ class TelaPrincipal : ComponentActivity() {
             .setTitle(titulo)
             .setPositiveButton(R.string.sim) { _, _ -> responder(true) }
             .setNegativeButton(R.string.nao) { _, _ -> responder(false) }
-            .setOnCancelListener { responder(false) }
+            .setOnCancelListener { responder(false, clara = false) }
             .show()
         leitor.vaiLer(getString(titulo))
         leitor.observar(pergunta?.window?.decorView)
@@ -987,9 +991,10 @@ class TelaPrincipal : ComponentActivity() {
         dizer("$frase $como")
     }
 
-    private fun responder(sim: Boolean) {
+    private fun responder(sim: Boolean, clara: Boolean = true) {
         val continuar = aoResponder ?: return
         aoResponder = null
+        respostaClara = clara
         ouvinte.desligar()
         ouvinte.esperandoResposta = false
         adiada = null
@@ -1147,7 +1152,7 @@ class TelaPrincipal : ComponentActivity() {
 
     private fun procurarMusica() = escolherArquivo.launch(arrayOf("audio/*"))
 
-    /** Sem [musica], so corta o final. O video original fica guardado nos dois casos. */
+    /** Sem [musica], so corta o final. O video original fica guardado nos dois casos, ate a pessoa dizer que nao quer. */
     private fun editarVideo(musica: Uri?) {
         val video = videoNovo ?: return
         val saiu = saiuHaMs
@@ -1171,7 +1176,7 @@ class TelaPrincipal : ComponentActivity() {
             runOnUiThread {
                 if (!isDestroyed) {
                     memoria.edit { remove("preparo") }
-                    aoEditar(feito.getOrNull(), comTrilha = musica != null)
+                    aoEditar(feito.getOrNull(), comTrilha = musica != null, original = video)
                 }
             }
         }
@@ -1191,7 +1196,7 @@ class TelaPrincipal : ComponentActivity() {
     private val contarAndamento = contador(andamento)
     private val contarDownload = contador(baixando)
 
-    private fun aoEditar(feito: VideoEditado?, comTrilha: Boolean) {
+    private fun aoEditar(feito: VideoEditado?, comTrilha: Boolean, original: Uri) {
         relogio.removeCallbacks(contarAndamento)
         editando = false
         adiada = null
@@ -1207,10 +1212,52 @@ class TelaPrincipal : ComponentActivity() {
                 if (comTrilha) "Pronto. Vídeo com trilha salvo, com ${duracao(feito.segundos)}."
                 else "Vídeo pronto, com ${duracao(feito.segundos)}.",
                 if (feito.cortouMs > 0) "Cortei o final, depois que você parou de falar." else null,
-                "O original também ficou guardado.",
             ).joinToString(" ")
         }
-        recado = if (feito?.mudo == true) "$fim Atenção: não chegou som nenhum neste vídeo. Confira o microfone." else fim
+        val aviso = if (feito?.mudo == true) "$fim Atenção: não chegou som nenhum neste vídeo. Confira o microfone." else fim
+        val pronto = feito?.arquivo
+        if (feito == null || !feito.novo || pronto == null) {
+            recado = aviso
+        } else if (!visivel || isFinishing) {
+            // Sem ninguem para responder, nao se apaga nada.
+            recado = "$aviso $ORIGINAL_GUARDADO"
+        } else {
+            perguntarOriginal(aviso, original, pronto, feito.segundos)
+        }
+    }
+
+    /**
+     * Ja existem dois videos na galeria: o original e o pronto. O original so sai com um "nao"
+     * dito ou tocado, e depois de conferir o video pronto. Silencio, botao de voltar, programa
+     * fechado no meio ou qualquer duvida: o original fica.
+     */
+    private fun perguntarOriginal(aviso: String, original: Uri, pronto: Uri, segundos: Long) {
+        perguntar(R.string.pergunta_original, "$aviso Deseja guardar também o vídeo original?", prazoMs = 30_000) { sim ->
+            perguntando = false
+            Log.i("MeGuia", "Guardar o original: $sim, resposta clara: $respostaClara")
+            if (sim || !respostaClara) {
+                juntarRecado(if (sim) "Certo. $ORIGINAL_GUARDADO" else "Sem resposta. $ORIGINAL_GUARDADO")
+                return@perguntar
+            }
+            oficina.execute {
+                val inteiro = Editor(applicationContext).inteiro(pronto, segundos)
+                val apagou = Conferencia.podeApagar(querGuardar = false, respostaClara = true, prontoInteiro = inteiro) &&
+                    runCatching { contentResolver.delete(original, null, null) > 0 }
+                        .onFailure { Log.e("MeGuia", "Nao deu para apagar o original", it) }
+                        .getOrDefault(false)
+                Log.i("MeGuia", "Original: pronto inteiro=$inteiro apagou=$apagou")
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    juntarRecado(
+                        when {
+                            apagou -> "Certo. Apaguei o original. Ficou só o vídeo pronto."
+                            !inteiro -> "Não consegui conferir o vídeo pronto, então o original continua guardado."
+                            else -> "Não consegui apagar o original. Ele continua guardado."
+                        }
+                    )
+                }
+            }
+        }
     }
 
     // ---------- Atualizacao ----------
@@ -1428,7 +1475,7 @@ class TelaPrincipal : ComponentActivity() {
                     adiada = null
                     dizer(frase)
                 } else if (prazo != null && !voz.falando && agora - disseMs > prazo) {
-                    responder(false)
+                    responder(false, clara = false)
                 } else if (agora - disseMs > (if (leitor.ligado) 2500 else 1000) && !voz.falando && temPermissao(Manifest.permission.RECORD_AUDIO)) {
                     // Espera a propria voz terminar, senao ela mesma responderia a pergunta.
                     ouvinte.ligar()
@@ -1732,6 +1779,7 @@ class TelaPrincipal : ComponentActivity() {
             "O Me Guia fecha sozinho. Quando terminar, é só abrir de novo."
         const val NAO_INSTALOU = "A atualização não foi instalada. Para tentar de novo, toque no botão Atualizar."
         const val FIQUE_AQUI = "Fique no Me Guia até eu avisar que terminou."
+        const val ORIGINAL_GUARDADO = "O original também ficou guardado."
         const val COMO_OUVIR = "Toque em uma música para ouvir. Toque nela de novo para pausar. Para escolher, toque em Usar esta, embaixo na tela."
         const val SEM_VOZ = "O celular não tem voz em português instalada."
         val NADA_GRAVADO = VideoPronto(salvo = false, segundos = 0, comSom = false, semEspaco = false)

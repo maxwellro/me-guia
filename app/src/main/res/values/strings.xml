@@ -37,6 +37,7 @@
     <string name="flash_desligado">Flash: desligado</string>
     <string name="pergunta_flash">Está escuro. Ligar o flash?</string>
     <string name="pergunta_atualizar">Atualizar o Me Guia?</string>
+    <string name="pergunta_original">Guardar também o vídeo original?</string>
     <string name="atualizar">Atualizar para a versão %1$s</string>
     <string name="versao">Versão %1$s. Procurar atualização</string>
     <string name="sim">Sim</string>

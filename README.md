@@ -14,7 +14,7 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 - **Avisos de enquadramento:** cabeça cortada, rosto fora da imagem, celular torto ou inclinado, corpo virado de lado.
 - **Luz:** avisa quando o rosto está escuro, contra a luz ou com sombra, e oferece o flash.
 - **Microfone externo:** avisa quando um microfone por cabo ou sem fio está ativo e de onde veio o som do vídeo.
-- **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, sem mexer na imagem.
+- **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, sem mexer na imagem. No fim, pergunta se é para guardar também o vídeo original. Ele só é apagado com um "não" claro e depois de conferir o vídeo pronto.
 - **Qualidade:** vídeo de HD a 4K, conforme a câmera, com a câmera da frente ou de trás, em pé ou deitado.
 - **Sem internet:** o reconhecimento do rosto e do corpo roda dentro do celular. Os vídeos e as fotos ficam na galeria, na pasta "Me Guia".
 - **Atualização:** toda vez que você volta ao aplicativo, ele consulta a página de versões deste projeto. Quando sai versão nova ele avisa, baixa e pede ao Android para instalar. Um botão diz a versão instalada e procura na hora. Você só precisa baixar o arquivo na primeira vez.

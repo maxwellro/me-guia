@@ -51,6 +51,16 @@ class ComandoTest {
         assertNull(Comando.achar("essa sugestão ficou boa"))
     }
 
+    @Test fun `entende a resposta sobre o video original`() {
+        for (frase in listOf("sim", "pode guardar", "guarda", "quero guardar os dois", "salva também")) {
+            assertEquals(frase, Comando.SIM, Comando.resposta(frase))
+        }
+        for (frase in listOf("não", "não precisa", "pode apagar", "apaga", "não quero guardar", "não precisa salvar")) {
+            assertEquals(frase, Comando.NAO, Comando.resposta(frase))
+        }
+        assertNull(Comando.resposta("o vídeo original"))
+    }
+
     @Test fun `entende o pedido de atualizacao`() {
         confere(
             Comando.VERSAO, "procurar atualização", "Procura atualização.", "qual é a versão", "qual a versão do aplicativo",

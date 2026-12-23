@@ -14,12 +14,18 @@ import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** [cortouMs] e quanto saiu do final. [novo] e falso quando nao havia nada para mudar. */
-data class VideoEditado(val novo: Boolean, val segundos: Long, val cortouMs: Long, val mudo: Boolean = false)
+/** [cortouMs] e quanto saiu do final. [novo] e falso quando nao havia nada para mudar. [arquivo] e o video pronto. */
+data class VideoEditado(
+    val novo: Boolean,
+    val segundos: Long,
+    val cortouMs: Long,
+    val mudo: Boolean = false,
+    val arquivo: Uri? = null,
+)
 
 /**
  * Corta o final e coloca a trilha. A imagem e copiada como esta, sem gravar de
- * novo, entao nao perde qualidade. O resultado e outro arquivo: o original fica.
+ * novo, entao nao perde qualidade. O resultado e outro arquivo: aqui o original nao e tocado.
  * Demora: chamar fora da thread principal.
  */
 class Editor(private val contexto: Context) {
@@ -70,7 +76,21 @@ class Editor(private val contexto: Context) {
             galeria.delete(destino, null, null)
             throw erro
         }
-        return VideoEditado(true, fimMs / 1000, duracaoMs - fimMs, mudo)
+        return VideoEditado(true, fimMs / 1000, duracaoMs - fimMs, mudo, destino)
+    }
+
+    /** Para antes de apagar o original: o video pronto abre, tem imagem e tem a duracao que deveria. */
+    fun inteiro(pronto: Uri, segundos: Long): Boolean = try {
+        val colunas = arrayOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.IS_PENDING)
+        val achado = contexto.contentResolver.query(pronto, colunas, null, null, null)?.use {
+            if (it.moveToFirst()) it.getLong(0) to (it.getInt(1) != 0) else null
+        }
+        val tem = if (achado == null) -1 else duracao(pronto) / 1000
+        Log.i("MeGuia", "Conferencia do video pronto: $achado, $tem s de $segundos s")
+        achado != null && Conferencia.inteiro(achado.first, achado.second, tem, segundos)
+    } catch (erro: Exception) {
+        Log.e("MeGuia", "Nao deu para conferir o video pronto", erro)
+        false
     }
 
     /** Leva [feito] de [total] para a faixa de [de] ate [ate] por cento. */

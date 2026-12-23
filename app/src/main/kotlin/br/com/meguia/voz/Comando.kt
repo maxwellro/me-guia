@@ -87,7 +87,7 @@ enum class Comando {
             val limpo = limpar(texto)
             return when {
                 Regex("\\b(nao|nenhuma|sem trilha|cancela|cancelar|desliga|desligar|apaga|apagar)\\b").containsMatchIn(limpo) -> NAO
-                Regex("\\b(sim|quero|claro|pode|liga|ligar|ligue|acende|acender|coloca|colocar|coloque|bota|aceito|com certeza|atualiza|atualizar|atualize)\\b").containsMatchIn(limpo) -> SIM
+                Regex("\\b(sim|quero|claro|pode|liga|ligar|ligue|acende|acender|coloca|colocar|coloque|bota|aceito|com certeza|atualiza|atualizar|atualize|guarda|guardar|guarde|salva|salvar|salve)\\b").containsMatchIn(limpo) -> SIM
                 else -> null
             }
         }
