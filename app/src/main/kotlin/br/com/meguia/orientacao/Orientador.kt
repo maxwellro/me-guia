@@ -56,33 +56,33 @@ data class Pessoa(
 data class Enquadramento(
     val alvoX: Float = 0.50f,
     val alvoY: Float = 0.38f,
-    val folgaX: Float = 0.05f,
-    val folgaY: Float = 0.08f,
+    val folgaX: Float = 0.10f,
+    val folgaY: Float = 0.10f,
     /**
      * Em pe, a pesquisa sobre lives e vlogs pede cabeca de 22 a 30%
      * da altura, que da rosto de 0,18 a 0,25. Vai ate 0,28 porque no teste a pessoa ficou
      * longe demais: quem para um pouco mais perto nao e mandado para tras.
      */
-    val tamanhoMinimo: Float = 0.18f,
-    val tamanhoMaximo: Float = 0.28f,
-    val ombroTortoGraus: Float = 5f,
+    val tamanhoMinimo: Float = 0.17f,
+    val tamanhoMaximo: Float = 0.30f,
+    val ombroTortoGraus: Float = 8f,
     /**
      * Altura do rosto dividida pela altura da imagem, com o celular deitado.
      * O pedido foi a imagem ate os mamilos, que ficam uns 46 cm abaixo do alto
      * da cabeca. Com uns 7 cm de sobra em cima, isso da um rosto perto de 0,37.
      */
-    val deitadoRostoMinimo: Float = 0.33f,
-    val deitadoRostoMaximo: Float = 0.41f,
-    /** Sobra acima da cabeca, em rostos, para dizer que centralizou: de 4 a 11 cm, uns tres dedos. */
-    val deitadoSobraMinima: Float = 0.20f,
-    val deitadoSobraMaxima: Float = 0.55f,
-    /** Depois de centralizar, aceita de 3 a 18 cm. */
-    val deitadoSobraMinimaFolgada: Float = 0.15f,
-    val deitadoSobraMaximaFolgada: Float = 0.90f,
+    val deitadoRostoMinimo: Float = 0.31f,
+    val deitadoRostoMaximo: Float = 0.46f,
+    /** Sobra acima da cabeca, em rostos, para dizer que centralizou: de 2 a 15 cm. */
+    val deitadoSobraMinima: Float = 0.12f,
+    val deitadoSobraMaxima: Float = 0.75f,
+    /** Depois de centralizar, aceita de 2 a 22 cm. */
+    val deitadoSobraMinimaFolgada: Float = 0.08f,
+    val deitadoSobraMaximaFolgada: Float = 1.10f,
     val altoDaCabeca: Float = 0.20f,
-    val celularTortoGraus: Float = 2.5f,
+    val celularTortoGraus: Float = 3.5f,
     /** Depois de avisar que esta torto, so aceita quando ficar bem reto. */
-    val celularRetoGraus: Float = 1.5f,
+    val celularRetoGraus: Float = 2.5f,
     /** So a partir daqui o celular esta mesmo inclinado errado. Menos que isso, a voz manda subir ou descer. */
     val inclinadoErradoGraus: Float = 10f,
     /** Rosto a menos disso da borda da imagem conta como cortado. */
@@ -107,7 +107,7 @@ data class Enquadramento(
     val meioCelularEmPeCm: Float = 3.9f,
     val meioCelularDeitadoCm: Float = 8f,
     /** Ombros levantados: distancia ate a orelha menor que esta parte da normal da pessoa. */
-    val ombroLevantado: Float = 0.80f,
+    val ombroLevantado: Float = 0.72f,
     /** Depois de centralizar, aceita um desvio maior antes de voltar a corrigir. */
     val folgaCentralizado: Float = 1.6f,
     /** Altura media de um rosto, para transformar a imagem em centimetros. */

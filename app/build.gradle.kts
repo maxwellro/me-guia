@@ -18,8 +18,8 @@ android {
         applicationId = if (nomeAntigo) "br.com.meguia" else "br.com.meguia.camera"
         minSdk = 29
         targetSdk = 36
-        versionCode = 28
-        versionName = "0.28"
+        versionCode = 29
+        versionName = "0.29"
         // Endereco da planilha das sugestoes. Sem ele, o texto vai pelo WhatsApp.
         val caixa = rootProject.file("ferramentas/sugestao/endereco.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
         buildConfigField("String", "CAIXA_DE_SUGESTAO", "\"$caixa\"")

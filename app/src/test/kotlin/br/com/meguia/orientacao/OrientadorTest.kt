@@ -27,12 +27,27 @@ class OrientadorTest {
 
     @Test fun `rosto a esquerda da imagem manda para a esquerda da pessoa`() {
         assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.15f), 1000).orientacao)
-        assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.42f), 1500).orientacao)
+        assertEquals(Orientacao.ESQUERDA, mostrar(pessoa(x = 0.36f), 1500).orientacao)
     }
 
     @Test fun `rosto a direita da imagem manda para a direita da pessoa`() {
         assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.85f), 1000).orientacao)
-        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.58f), 1500).orientacao)
+        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.64f), 1500).orientacao)
+    }
+
+    @Test fun `pequenos desajeitos contam como centralizado`() {
+        // Um pouco para o lado, um pouco mais alto e um ombro uns 5 graus mais baixo, como quem segura um violao.
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.57f, y = 0.44f, esqY = 0.52f), 2500).orientacao)
+        o.reiniciar()
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.43f, y = 0.31f, t = 0.28f, dirY = 0.52f), 2500).orientacao)
+        o.reiniciar()
+        // Deitado: fora do meio, mais perto e com mais sobra em cima do que o ideal.
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.44f, sobraCm = 13f, x = 0.58f), 2500).orientacao)
+        o.reiniciar()
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.32f, sobraCm = 3f, x = 0.42f), 2500).orientacao)
+        o.reiniciar()
+        // Celular 3 graus torto ainda passa.
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(), 2500, torto = 3f).orientacao)
     }
 
     @Test fun `diz quanto andar em centimetros`() {
@@ -50,7 +65,7 @@ class OrientadorTest {
         // Onde a versao anterior ja dizia centralizado, agora pede para chegar perto.
         assertEquals(Orientacao.MAIS_PERTO, mostrar(inteira(t = 0.13f), 1500).orientacao)
         assertEquals(Orientacao.CENTRALIZADO, mostrar(inteira(t = 0.20f), 2500).orientacao)
-        assertEquals(Orientacao.MAIS_PERTO, mostrar(deitado(f = 0.29f), 2500).orientacao)
+        assertEquals(Orientacao.MAIS_PERTO, mostrar(deitado(f = 0.27f), 2500).orientacao)
         assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(f = 0.40f, sobraCm = 9f), 2500).orientacao)
     }
 
@@ -67,10 +82,10 @@ class OrientadorTest {
         assertEquals(Orientacao.CENTRALIZADO, mostrar(inteira(y = 0.37f, t = 0.25f / 1.2f), 1500).orientacao)
     }
 
-    @Test fun `em pe o queixo nunca passa de 65 por cento`() {
+    @Test fun `em pe o queixo nunca passa de 70 por cento`() {
         val e = Enquadramento()
         val maisBaixo = e.alvoY + e.folgaY * e.folgaCentralizado + e.tamanhoMaximo / 2
-        assertTrue("$maisBaixo", maisBaixo <= 0.65f)
+        assertTrue("$maisBaixo", maisBaixo <= 0.70f)
     }
 
     @Test fun `deitado como na pesquisa`() {
@@ -85,8 +100,8 @@ class OrientadorTest {
     }
 
     @Test fun `ombro mais alto e o da pessoa`() {
-        assertEquals(Orientacao.OMBRO_ESQUERDO_ALTO, mostrar(pessoa(esqY = 0.50f), 2500).orientacao)
-        assertEquals(Orientacao.OMBRO_DIREITO_ALTO, mostrar(pessoa(dirY = 0.50f), 4000).orientacao)
+        assertEquals(Orientacao.OMBRO_ESQUERDO_ALTO, mostrar(pessoa(esqY = 0.46f), 2500).orientacao)
+        assertEquals(Orientacao.OMBRO_DIREITO_ALTO, mostrar(pessoa(dirY = 0.46f), 4000).orientacao)
         assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(), 4000).orientacao)
     }
 
@@ -109,8 +124,8 @@ class OrientadorTest {
 
     @Test fun `centralizado aguenta um balanco pequeno e corrige um grande`() {
         assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(), 1000).orientacao)
-        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.57f), 1500).orientacao)
-        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.60f), 1500).orientacao)
+        assertEquals(Orientacao.CENTRALIZADO, mostrar(pessoa(x = 0.63f), 1500).orientacao)
+        assertEquals(Orientacao.DIREITA, mostrar(pessoa(x = 0.70f), 1500).orientacao)
     }
 
     @Test fun `uma imagem perdida nao muda a frase`() {
@@ -146,7 +161,7 @@ class OrientadorTest {
 
     @Test fun `deitado deixa sobra acima da cabeca`() {
         assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(), 1500).orientacao)
-        assertEquals(Orientacao.SUBIR_CELULAR, mostrar(deitado(sobraCm = 2f), 2000).orientacao)
+        assertEquals(Orientacao.SUBIR_CELULAR, mostrar(deitado(sobraCm = 0.5f), 2000).orientacao)
         assertEquals(Orientacao.CENTRALIZADO, mostrar(deitado(), 2000).orientacao)
         assertEquals(Orientacao.DESCER_CELULAR, mostrar(deitado(sobraCm = 28f), 2000).orientacao)
     }
@@ -196,7 +211,7 @@ class OrientadorTest {
     @Test fun `endireitar o celular vem antes e so termina bem reto`() {
         val p = pessoa(x = 0.15f)
         assertEquals(Orientacao.CELULAR_TORTO_DIREITA, mostrar(p, 2000, torto = 6f).orientacao)
-        assertEquals(Orientacao.CELULAR_TORTO_DIREITA, mostrar(p, 2000, torto = 2f).orientacao)
+        assertEquals(Orientacao.CELULAR_TORTO_DIREITA, mostrar(p, 2000, torto = 3f).orientacao)
         assertEquals(Orientacao.ESQUERDA, mostrar(p, 2500, torto = 0.5f).orientacao)
     }
 
