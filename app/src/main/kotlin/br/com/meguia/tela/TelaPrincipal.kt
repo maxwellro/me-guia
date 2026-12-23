@@ -38,6 +38,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import br.com.meguia.BuildConfig
 import br.com.meguia.R
 import br.com.meguia.atualizacao.Atualizador
 import br.com.meguia.atualizacao.Versao
@@ -198,6 +199,9 @@ class TelaPrincipal : ComponentActivity() {
     private var versaoNova: String? = null
     private var ofereceuVersao = false
     private var atualizando = false
+    private var procurandoVersao = false
+    private var pediuVersao = false
+    private var procurouVersaoMs = -1L
 
     @Volatile
     private var porcento = 0
@@ -288,12 +292,6 @@ class TelaPrincipal : ComponentActivity() {
             saiuHaMs = savedInstanceState.getLong("saiuHaMs", -1).takeIf { it >= 0 }
         }
         mostrarBotoes()
-        atualizador.procurar { nova ->
-            if (isDestroyed) return@procurar
-            versaoNova = nova
-            ofereceuVersao = Versao.jaOfereceu(memoria.getString("ofertaVersao", null), nova, hoje())
-            mostrarBotoes()
-        }
         if (memoria.getBoolean("explicouPermissoes", false)) pedirPermissoes() else explicarPermissoes()
     }
 
@@ -558,7 +556,7 @@ class TelaPrincipal : ComponentActivity() {
         botaoPausar.setOnClickListener { pausarOuContinuar() }
         botaoFlash.setOnClickListener { mudarFlash(!flash) }
         botaoSugestao.setOnClickListener { pedirSugestao() }
-        botaoAtualizar.setOnClickListener { atualizar() }
+        botaoAtualizar.setOnClickListener { if (versaoNova != null) atualizar() else procurarVersao(aPedido = true) }
         botaoPrincipal.setOnClickListener { aoTocarPrincipal() }
         findViewById<PreviewView>(R.id.imagem).scaleType = PreviewView.ScaleType.FIT_CENTER
     }
@@ -620,6 +618,8 @@ class TelaPrincipal : ComponentActivity() {
         nivel.ligar()
         sensorDeLuz.ligar()
         ofereceuFlash = false
+        // Nao so ao abrir do zero: o aplicativo costuma ficar aberto por horas, e a versao nova sai nesse meio tempo.
+        if (procurouVersaoMs < 0 || SystemClock.elapsedRealtime() - procurouVersaoMs > 5 * 60_000) procurarVersao(aPedido = false)
         leitor.ligar()
         microfone.ligar()
         testesDoMicrofone = 0
@@ -835,6 +835,11 @@ class TelaPrincipal : ComponentActivity() {
         }
         if (comando == Comando.SUGESTAO) {
             pedirSugestao()
+            return
+        }
+        if (comando == Comando.VERSAO) {
+            // Se ja se sabe da versao nova, pergunta de novo.
+            if (versaoNova != null) ofereceuVersao = false else procurarVersao(aPedido = true)
             return
         }
         // O comando escolhe o modo: nao precisa achar o botao na tela.
@@ -1211,6 +1216,46 @@ class TelaPrincipal : ComponentActivity() {
     // ---------- Atualizacao ----------
 
     private fun hoje() = System.currentTimeMillis() / 86_400_000
+
+    /**
+     * Pergunta ao projeto se saiu versao nova. [aPedido]: a pessoa tocou no botao ou pediu por voz,
+     * entao ouve a versao instalada e a resposta, mesmo que seja "nao ha" ou "nao consegui".
+     */
+    private fun procurarVersao(aPedido: Boolean) {
+        if (!atualizador.ligado) {
+            if (aPedido) juntarRecado("Você está na versão ${BuildConfig.VERSION_NAME}. Esta instalação não procura atualização.")
+            return
+        }
+        if (aPedido) {
+            pediuVersao = true
+            juntarRecado("Você está na versão ${BuildConfig.VERSION_NAME}. Procurando atualização.")
+        }
+        if (procurandoVersao) return
+        procurandoVersao = true
+        procurouVersaoMs = SystemClock.elapsedRealtime()
+        atualizador.procurar { nova, consultou ->
+            procurandoVersao = false
+            val pediu = pediuVersao
+            pediuVersao = false
+            if (isDestroyed) return@procurar
+            if (nova != null) {
+                if (nova != versaoNova) {
+                    versaoNova = nova
+                    ofereceuVersao = Versao.jaOfereceu(memoria.getString("ofertaVersao", null), nova, hoje())
+                }
+                // Quem pediu ouve a pergunta agora, mesmo que ja tenha dito nao hoje.
+                if (pediu) ofereceuVersao = false
+                mostrarBotoes()
+            } else if (pediu) {
+                juntarRecado(
+                    if (consultou) "Você já está na versão mais nova."
+                    else "Não consegui procurar. Confira a internet e tente de novo."
+                )
+            }
+            // Sem internet, tenta de novo na proxima vez que a pessoa voltar ao aplicativo.
+            if (!consultou) procurouVersaoMs = -1
+        }
+    }
 
     /** Uma vez por dia para cada versao. Quem diz nao continua com o botao na tela. */
     private fun oferecerAtualizacao() {
@@ -1604,8 +1649,7 @@ class TelaPrincipal : ComponentActivity() {
 
     private fun mostrarBotoes() {
         val livre = cameraLigada && estado == Estado.ORIENTANDO
-        botaoAtualizar.visibility = if (versaoNova != null) View.VISIBLE else View.GONE
-        versaoNova?.let { botaoAtualizar.text = getString(R.string.atualizar, it) }
+        botaoAtualizar.text = versaoNova?.let { getString(R.string.atualizar, it) } ?: getString(R.string.versao, BuildConfig.VERSION_NAME)
         for (botao in listOf(botaoCamera, botaoModo, botaoQualidade, botaoPausar, botaoFlash, botaoSugestao, botaoAtualizar)) {
             botao.isEnabled = livre
             botao.alpha = if (livre) 1f else 0.4f

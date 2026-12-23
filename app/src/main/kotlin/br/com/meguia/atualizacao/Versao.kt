@@ -8,6 +8,14 @@ object Versao {
     fun doEndereco(endereco: String?): String? =
         endereco?.takeIf { '?' !in it && '#' !in it }?.let(noFim::find)?.groupValues?.get(1)
 
+    /** Segundo caminho para saber a ultima versao, se o primeiro nao responder. */
+    fun consulta(lancamentos: String) =
+        lancamentos.trimEnd('/').replaceFirst("https://github.com/", "https://api.github.com/repos/") + "/latest"
+
+    private val naResposta = Regex(""""tag_name"\s*:\s*"v?(\d+(?:\.\d+){0,3})"""")
+
+    fun daResposta(texto: String?): String? = texto?.let(naResposta::find)?.groupValues?.get(1)
+
     fun maisNova(nova: String, atual: String): Boolean {
         val a = partes(nova) ?: return false
         val b = partes(atual) ?: return false

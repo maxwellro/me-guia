@@ -13,6 +13,9 @@ enum class Comando {
     DESLIGAR_FLASH,
     SUGESTAO,
 
+    /** Ouvir a versao instalada e procurar atualizacao. */
+    VERSAO,
+
     /** Respostas a uma pergunta do programa. */
     SIM,
     NAO;
@@ -29,6 +32,10 @@ enum class Comando {
         /** Frases que valem mesmo no meio de uma conversa. */
         private val frases = listOf(
             SUGESTAO to Regex("""\b(caixa|caixinha) de sugest(ao|oes)\b"""),
+            VERSAO to Regex(
+                """\b((procura|procurar|procure|busca|buscar|busque|verifica|verificar|verifique) (a |por )?atualizac(ao|oes)""" +
+                    """|qual (e )?(a )?versao|(atualiza|atualizar|atualize) (o )?(aplicativo|programa|me guia))\b"""
+            ),
             LIGAR_FLASH to Regex("""\b(liga|ligar|ligue|acende|acender|acenda) $ARTIGO$FLASH\b"""),
             DESLIGAR_FLASH to Regex("""\b(desliga|desligar|desligue|apaga|apagar|apague|tira|tirar|tire) $ARTIGO$FLASH\b"""),
             FOTO to Regex("""\b($TIRE $ARTIGO(foto|fotografia|selfie)|(pode|vamos|quero) fotografar)\b"""),
@@ -42,6 +49,7 @@ enum class Comando {
         /** Palavras soltas: so valem se a pessoa disse isso e mais nada. */
         private val soltas = listOf(
             SUGESTAO to Regex("sugest(ao|oes)|(dar|mandar|enviar) (uma )?sugestao"),
+            VERSAO to Regex("atualizar|atualizacao|versao"),
             LIGAR_FLASH to Regex("flash"),
             FOTO to Regex("foto|fotografar|fotografa|fotografe|selfie"),
             GRAVAR to Regex("$GRAVE( agora)?|gravacao"),
@@ -54,7 +62,7 @@ enum class Comando {
             .trim()
 
         private val perigosas =
-            Regex("\\b(foto|fotos|fotograf\\w*|selfie|grav\\w*|film\\w*|video|videos|flash|luz|sugest\\w*|comec\\w*|inici\\w*|lig\\w*)\\b")
+            Regex("\\b(foto|fotos|fotograf\\w*|selfie|grav\\w*|film\\w*|video|videos|flash|luz|sugest\\w*|comec\\w*|inici\\w*|lig\\w*|atualiz\\w*|versao|versoes)\\b")
 
         /**
          * A frase tem uma palavra que, ouvida pela metade, viraria comando? "Foto salva"
@@ -79,7 +87,7 @@ enum class Comando {
             val limpo = limpar(texto)
             return when {
                 Regex("\\b(nao|nenhuma|sem trilha|cancela|cancelar|desliga|desligar|apaga|apagar)\\b").containsMatchIn(limpo) -> NAO
-                Regex("\\b(sim|quero|claro|pode|liga|ligar|ligue|acende|acender|coloca|colocar|coloque|bota|aceito|com certeza)\\b").containsMatchIn(limpo) -> SIM
+                Regex("\\b(sim|quero|claro|pode|liga|ligar|ligue|acende|acender|coloca|colocar|coloque|bota|aceito|com certeza|atualiza|atualizar|atualize)\\b").containsMatchIn(limpo) -> SIM
                 else -> null
             }
         }

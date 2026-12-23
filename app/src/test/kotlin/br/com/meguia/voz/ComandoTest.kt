@@ -51,6 +51,19 @@ class ComandoTest {
         assertNull(Comando.achar("essa sugestão ficou boa"))
     }
 
+    @Test fun `entende o pedido de atualizacao`() {
+        confere(
+            Comando.VERSAO, "procurar atualização", "Procura atualização.", "qual é a versão", "qual a versão do aplicativo",
+            "atualizar o aplicativo", "pode verificar a atualização", "atualizar", "versão",
+        )
+        assertNull(Comando.achar("não quero atualizar o aplicativo"))
+        assertNull(Comando.achar("essa versão ficou boa"))
+        assertEquals(Comando.SIM, Comando.resposta("atualizar"))
+        assertEquals(Comando.NAO, Comando.resposta("não atualiza"))
+        assertEquals(true, Comando.podeConfundir("Para atualizar depois, toque no botão Atualizar."))
+        assertEquals(true, Comando.podeConfundir("Você está na versão 0.31. Procurando atualização."))
+    }
+
     @Test fun `entende o flash`() {
         confere(Comando.LIGAR_FLASH, "ligar o flash", "Liga o flash.", "pode ligar o flash", "acende a luz", "flash")
         confere(Comando.DESLIGAR_FLASH, "desligar o flash", "desliga o flash", "apaga a luz", "pode desligar o flash")

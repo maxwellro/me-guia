@@ -57,34 +57,58 @@ class Atualizador(private val contexto: Context) {
         }
     }
 
-    /** Chama [aoAchar] so quando ha versao mais nova do que a instalada. Sem internet, fica quieto. */
-    fun procurar(aoAchar: (String) -> Unit) {
-        if (!ligado) return
+    /**
+     * [aoSaber] recebe a versao mais nova do que a instalada, ou nulo se nao ha.
+     * O segundo valor diz se a consulta funcionou: sem internet, e falso.
+     */
+    fun procurar(aoSaber: (nova: String?, consultou: Boolean) -> Unit) {
         Thread {
-            val nova = try {
-                val ligacao = URL("${lancamentos.trimEnd('/')}/latest").openConnection() as HttpURLConnection
-                try {
-                    // A resposta que interessa e o endereco para onde o GitHub aponta.
-                    ligacao.instanceFollowRedirects = false
-                    ligacao.requestMethod = "HEAD"
-                    ligacao.connectTimeout = 10_000
-                    ligacao.readTimeout = 10_000
-                    ligacao.responseCode
-                    Versao.doEndereco(ligacao.getHeaderField("Location"))
-                } finally {
-                    ligacao.disconnect()
-                }
-            } catch (erro: Exception) {
-                Log.i("MeGuia", "Nao deu para procurar versao nova: $erro")
-                null
-            }
-            if (nova != null && Versao.maisNova(nova, BuildConfig.VERSION_NAME)) {
-                principal.post { aoAchar(nova) }
-            } else if (nova != null) {
-                // Ja esta na versao mais nova: o arquivo baixado nao serve mais.
-                runCatching { pasta.deleteRecursively() }
-            }
+            val publicada = peloEndereco() ?: pelaLista()
+            Log.i("MeGuia", "Versao publicada: $publicada. Instalada: ${BuildConfig.VERSION_NAME}")
+            val nova = publicada?.takeIf { Versao.maisNova(it, BuildConfig.VERSION_NAME) }
+            // Ja esta na versao mais nova: o arquivo baixado nao serve mais.
+            if (publicada != null && nova == null) runCatching { pasta.deleteRecursively() }
+            principal.post { aoSaber(nova, publicada != null) }
         }.start()
+    }
+
+    /** O endereco ".../latest" aponta para o lancamento mais novo: a resposta que interessa e esse destino. */
+    private fun peloEndereco(): String? = try {
+        val ligacao = abrir("${lancamentos.trimEnd('/')}/latest")
+        try {
+            ligacao.instanceFollowRedirects = false
+            ligacao.requestMethod = "HEAD"
+            ligacao.responseCode
+            Versao.doEndereco(ligacao.getHeaderField("Location"))
+        } finally {
+            ligacao.disconnect()
+        }
+    } catch (erro: Exception) {
+        Log.i("MeGuia", "Nao deu para procurar versao nova pelo endereco: $erro")
+        null
+    }
+
+    /** Outro jeito de perguntar, para quando o primeiro nao responde. */
+    private fun pelaLista(): String? = try {
+        val ligacao = abrir(Versao.consulta(lancamentos))
+        try {
+            if (ligacao.responseCode != 200) null
+            else Versao.daResposta(ligacao.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            ligacao.disconnect()
+        }
+    } catch (erro: Exception) {
+        Log.i("MeGuia", "Nao deu para procurar versao nova pela lista: $erro")
+        null
+    }
+
+    private fun abrir(endereco: String) = (URL(endereco).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 10_000
+        readTimeout = 10_000
+        // Sempre a resposta de agora, nunca uma guardada.
+        useCaches = false
+        setRequestProperty("Cache-Control", "no-cache")
+        setRequestProperty("User-Agent", "MeGuia/${BuildConfig.VERSION_NAME}")
     }
 
     /** [aoAndar] recebe a porcentagem, fora da thread principal. [aoTerminar] recebe o arquivo, ou nulo se falhou. */

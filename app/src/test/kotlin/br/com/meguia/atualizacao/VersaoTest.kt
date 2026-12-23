@@ -21,6 +21,18 @@ class VersaoTest {
         assertNull(Versao.doEndereco("https://github.com/x/y#/releases/tag/v9.9"))
     }
 
+    @Test fun `o segundo caminho le a versao na lista de lancamentos`() {
+        assertEquals(
+            "https://api.github.com/repos/maxwellro/me-guia/releases/latest",
+            Versao.consulta("https://github.com/maxwellro/me-guia/releases"),
+        )
+        assertEquals("0.31", Versao.daResposta("""{"url":"x","tag_name":"v0.31","name":"Me Guia 0.31"}"""))
+        assertEquals("1.2", Versao.daResposta("{\n  \"tag_name\": \"1.2\"\n}"))
+        assertNull(Versao.daResposta("""{"message":"API rate limit exceeded"}"""))
+        assertNull(Versao.daResposta("""{"tag_name":"teste"}"""))
+        assertNull(Versao.daResposta(null))
+    }
+
     @Test fun `compara pelos numeros e nao pelas letras`() {
         assertTrue(Versao.maisNova("0.26", "0.25"))
         assertTrue(Versao.maisNova("0.100", "0.26"))

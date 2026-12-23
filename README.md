@@ -9,7 +9,7 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 ## O que ele faz
 
 - **Orientação por voz:** "um pouco para a direita", "chegue mais perto", "suba um pouco o celular", até centralizar. Um bipe acompanha a aproximação.
-- **Comandos de voz:** "pode gravar", "tirar foto", "ligar o flash", "caixa de sugestão". Contagem de três bipes antes de começar.
+- **Comandos de voz:** "pode gravar", "tirar foto", "ligar o flash", "caixa de sugestão", "procurar atualização". Contagem de três bipes antes de começar.
 - **Leitores de tela:** a voz do aplicativo se cala quando o TalkBack ou outro leitor fala, para as vozes não se atropelarem.
 - **Avisos de enquadramento:** cabeça cortada, rosto fora da imagem, celular torto ou inclinado, corpo virado de lado.
 - **Luz:** avisa quando o rosto está escuro, contra a luz ou com sombra, e oferece o flash.
@@ -17,7 +17,7 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 - **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, sem mexer na imagem.
 - **Qualidade:** vídeo de HD a 4K, conforme a câmera, com a câmera da frente ou de trás, em pé ou deitado.
 - **Sem internet:** o reconhecimento do rosto e do corpo roda dentro do celular. Os vídeos e as fotos ficam na galeria, na pasta "Me Guia".
-- **Atualização:** ao abrir, o aplicativo consulta a página de versões deste projeto. Quando sai versão nova ele avisa, baixa e pede ao Android para instalar. Você só precisa baixar o arquivo na primeira vez.
+- **Atualização:** toda vez que você volta ao aplicativo, ele consulta a página de versões deste projeto. Quando sai versão nova ele avisa, baixa e pede ao Android para instalar. Um botão diz a versão instalada e procura na hora. Você só precisa baixar o arquivo na primeira vez.
 
 ## Instalar
 
