@@ -4,27 +4,74 @@
         <item name="android:windowBackground">@android:color/black</item>
     </style>
 
-    <style name="BotaoPequeno" parent="@android:style/Widget.Material.Button">
+    <!-- Botao com duas linhas: o nome do ajuste, menor, e o valor, em negrito. A letra encolhe
+         para caber, inclusive quando a pessoa usa letra grande no celular. -->
+    <style name="BotaoRapido" parent="@android:style/Widget.Material.Button">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_height">66dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:layout_margin">4dp</item>
-        <item name="android:minHeight">60dp</item>
-        <item name="android:backgroundTint">#2B3A55</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@android:color/white</item>
-        <item name="android:textSize">17sp</item>
-    </style>
-
-    <!-- Celular deitado: a altura vem do peso na tela, e a letra encolhe para caber. -->
-    <style name="BotaoPequenoDeitado" parent="BotaoPequeno">
-        <item name="android:layout_margin">3dp</item>
+        <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
+        <item name="android:paddingLeft">4dp</item>
+        <item name="android:paddingRight">4dp</item>
         <item name="android:paddingTop">2dp</item>
         <item name="android:paddingBottom">2dp</item>
+        <item name="android:background">@drawable/fundo_botao</item>
+        <item name="android:backgroundTint">@color/botao</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@android:color/white</item>
         <item name="android:maxLines">2</item>
         <item name="android:autoSizeTextType">uniform</item>
         <item name="android:autoSizeMinTextSize">11sp</item>
         <item name="android:autoSizeMaxTextSize">17sp</item>
+    </style>
+
+    <!-- Celular deitado: a altura vem do peso na tela. -->
+    <style name="BotaoRapidoDeitado" parent="BotaoRapido">
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_margin">3dp</item>
+    </style>
+
+    <!-- Icone redondo sem nome escrito. O nome vai no contentDescription, para o leitor de tela,
+         e aparece quando a pessoa segura o dedo. O botao ocupa a faixa inteira, para o toque ser facil. -->
+    <style name="BotaoIcone">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/fundo_icone</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:scaleType">center</item>
+    </style>
+
+    <!-- O icone da qualidade e a propria sigla (HD, FHD, 4K) dentro de uma moldura. -->
+    <style name="BotaoSigla" parent="BotaoIcone">
+        <item name="android:background">@drawable/fundo_icone_qualidade</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@android:color/white</item>
+        <item name="android:textStyle">bold</item>
+        <!-- Em dp: a sigla precisa caber na moldura mesmo com letra grande no celular. -->
+        <item name="android:textSize">11dp</item>
+    </style>
+
+    <!-- O botao de gravar, amarelo. A cor e trocada pelo programa quando esta gravando. -->
+    <style name="BotaoPrincipal" parent="@android:style/Widget.Material.Button">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:paddingLeft">8dp</item>
+        <item name="android:paddingRight">8dp</item>
+        <item name="android:background">@drawable/fundo_principal</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">14sp</item>
+        <item name="android:autoSizeMaxTextSize">27sp</item>
     </style>
 </resources>

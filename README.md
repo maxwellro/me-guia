@@ -13,6 +13,7 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 - **Enquadramento no tripé:** meio corpo, só o rosto ou corpo inteiro, da cabeça aos pés.
 - **Botão do pau de selfie:** o botão do pau de selfie ou de um controle Bluetooth faz o mesmo que o botão grande da tela. Na selfie, os botões de volume do celular também.
 - **Comandos de voz:** "pode gravar", "tirar foto", "foto de corpo inteiro", "modo selfie", "modo tripé", "ligar o flash", "caixa de sugestão", "procurar atualização". Contagem de três bipes antes de começar.
+- **Tela para todos:** a imagem da câmera ocupa a maior parte da tela, com o botão de gravar embaixo, no meio. Os ajustes mais usados têm o nome escrito em letra grande. O que se usa menos fica em ícones no alto, que o leitor de tela diz pelo nome.
 - **Leitores de tela:** a voz do aplicativo se cala quando o TalkBack ou outro leitor fala, para as vozes não se atropelarem.
 - **Avisos de enquadramento:** cabeça cortada, rosto fora da imagem, celular torto ou inclinado, corpo virado de lado.
 - **Luz:** avisa quando o rosto está escuro, contra a luz ou com sombra, e oferece o flash.

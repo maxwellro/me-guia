@@ -51,6 +51,7 @@
     <string name="fechar">Fechar</string>
     <string name="pergunta_original">Guardar também o vídeo original?</string>
     <string name="atualizar">Atualizar para a versão %1$s</string>
+    <string name="procurar_atualizacao">Procurar atualização</string>
     <string name="versao">Versão %1$s. Procurar atualização</string>
     <string name="sim">Sim</string>
     <string name="nao">Não</string>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que se usa menos: icones sem nome escrito. O leitor de tela diz o nome de cada um.
+     O primeiro icone diz, em quem inclui este arquivo, depois de qual botao o leitor passa por aqui:
+     os icones ficam no alto da tela, mas o leitor chega primeiro na frase e no botao de gravar. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageButton
+        android:id="@+id/botaoPausar"
+        style="@style/BotaoIcone"
+        android:accessibilityTraversalAfter="@id/botaoQualidade"
+        android:contentDescription="@string/pausar"
+        android:src="@drawable/ic_pausar" />
+
+    <ImageButton
+        android:id="@+id/botaoSugestao"
+        style="@style/BotaoIcone"
+        android:accessibilityTraversalAfter="@id/botaoPausar"
+        android:contentDescription="@string/caixa_sugestao"
+        android:src="@drawable/ic_sugestao"
+        android:tooltipText="@string/caixa_sugestao" />
+
+    <!-- Diz a versao instalada e procura atualizacao. Quando ha versao nova, fica amarelo. -->
+    <ImageButton
+        android:id="@+id/botaoAtualizar"
+        style="@style/BotaoIcone"
+        android:accessibilityTraversalAfter="@id/botaoSugestao"
+        android:contentDescription="@string/procurar_atualizacao"
+        android:src="@drawable/ic_atualizar" />
+
+    <!-- So aparece quando ha chave Pix. -->
+    <ImageButton
+        android:id="@+id/botaoDoacao"
+        style="@style/BotaoIcone"
+        android:accessibilityTraversalAfter="@id/botaoAtualizar"
+        android:contentDescription="@string/doacao"
+        android:src="@drawable/ic_doacao"
+        android:tooltipText="@string/doacao"
+        android:visibility="gone" />
+</merge>

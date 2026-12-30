@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Celular deitado: a imagem a esquerda e uma coluna estreita a direita. As alturas da coluna
+     sao divididas por peso e a letra encolhe se precisar, para tudo caber sem rolar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/raiz"
     android:layout_width="match_parent"
@@ -31,12 +33,80 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Sem rolagem: os botoes dividem a altura da tela e cabem sempre. -->
     <LinearLayout
-        android:layout_width="340dp"
+        android:layout_width="280dp"
         android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:paddingBottom="4dp">
 
-        <include layout="@layout/controles" />
+        <LinearLayout
+            android:id="@+id/icones"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="0.95"
+            android:orientation="horizontal">
+
+            <!-- O leitor de tela passa pelos icones depois do botao de gravar. -->
+            <Button
+                android:id="@+id/botaoQualidade"
+                style="@style/BotaoSigla"
+                android:accessibilityTraversalAfter="@+id/botaoPrincipal" />
+
+            <include layout="@layout/icones" />
+        </LinearLayout>
+
+        <!-- Sem accessibilityLiveRegion de proposito: quem fala a orientacao e a
+             voz do programa. Se o TalkBack lesse junto, as duas vozes se atropelariam. -->
+        <TextView
+            android:id="@+id/situacao"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1.1"
+            android:autoSizeMaxTextSize="21sp"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textColor="@android:color/white"
+            android:textStyle="bold" />
+
+        <!-- Selfie (na mao ou no pau de selfie) ou tripe. No tripe, quanto da pessoa aparece. -->
+        <LinearLayout
+            android:id="@+id/rapidos"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:paddingHorizontal="3dp">
+
+            <Button android:id="@+id/botaoUso" style="@style/BotaoRapidoDeitado" />
+
+            <Button android:id="@+id/botaoEnquadre" style="@style/BotaoRapidoDeitado" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/rapidos2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:paddingHorizontal="3dp">
+
+            <Button android:id="@+id/botaoFlash" style="@style/BotaoRapidoDeitado" />
+
+            <Button android:id="@+id/botaoModo" style="@style/BotaoRapidoDeitado" />
+
+            <Button android:id="@+id/botaoCamera" style="@style/BotaoRapidoDeitado" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/botaoPrincipal"
+            style="@style/BotaoPrincipal"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginHorizontal="6dp"
+            android:layout_marginVertical="3dp"
+            android:layout_weight="1.7" />
     </LinearLayout>
 </LinearLayout>

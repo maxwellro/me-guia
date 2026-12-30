@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circulo de 48 dp no meio. A area de toque e o botao inteiro, que e maior. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#66FFFFFF">
+    <item android:width="48dp" android:height="48dp" android:gravity="center">
+        <shape android:shape="oval"><solid android:color="#2B3A55" /></shape>
+    </item>
+    <!-- Moldura em volta da sigla da qualidade. -->
+    <item android:width="36dp" android:height="22dp" android:gravity="center">
+        <shape android:shape="rectangle">
+            <corners android:radius="4dp" />
+            <stroke android:width="2dp" android:color="#FFFFFF" />
+        </shape>
+    </item>
+</ripple>

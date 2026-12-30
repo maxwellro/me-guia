@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -20,6 +21,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.text.SpannableString
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -30,6 +34,7 @@ import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ProgressBar
@@ -112,12 +117,12 @@ class TelaPrincipal : ComponentActivity() {
     private lateinit var botaoModo: Button
     private lateinit var botaoQualidade: Button
     private lateinit var botaoUso: Button
-    private lateinit var botaoDoacao: Button
+    private lateinit var botaoDoacao: ImageButton
     private lateinit var botaoEnquadre: Button
-    private lateinit var botaoPausar: Button
+    private lateinit var botaoPausar: ImageButton
     private lateinit var botaoFlash: Button
-    private lateinit var botaoSugestao: Button
-    private lateinit var botaoAtualizar: Button
+    private lateinit var botaoSugestao: ImageButton
+    private lateinit var botaoAtualizar: ImageButton
     private lateinit var botaoPrincipal: Button
 
     private lateinit var detector: DetectorDePessoa
@@ -1957,11 +1962,44 @@ class TelaPrincipal : ComponentActivity() {
         mostrarBotoes()
     }
 
+    /** O nome de um icone: o leitor de tela diz, e aparece quando a pessoa segura o dedo. */
+    private fun nomear(botao: View, nome: String) {
+        botao.contentDescription = nome
+        botao.tooltipText = nome
+    }
+
+    /**
+     * "Uso: tripé" vira duas linhas: o nome do ajuste, menor, e o valor, em negrito.
+     * O leitor de tela continua dizendo a frase inteira.
+     */
+    private fun duasLinhas(botao: Button, falado: String) {
+        val titulo = falado.substringBefore(": ")
+        val texto = SpannableString("$titulo\n${falado.substringAfter(": ")}")
+        texto.setSpan(RelativeSizeSpan(0.76f), 0, titulo.length, 0)
+        texto.setSpan(StyleSpan(Typeface.BOLD), titulo.length + 1, texto.length, 0)
+        botao.text = texto
+        botao.contentDescription = falado
+    }
+
     private fun mostrarBotoes() {
         val livre = cameraLigada && estado == Estado.ORIENTANDO
-        botaoAtualizar.text = versaoNova?.let { getString(R.string.atualizar, it) } ?: getString(R.string.versao, BuildConfig.VERSION_NAME)
-        botaoUso.setText(if (naMao) R.string.uso_selfie else R.string.uso_tripe)
-        botaoEnquadre.text = getString(R.string.enquadre, enquadre.nome)
+        val gravando = estado == Estado.GRAVANDO
+        // Gravando, fica so o botao de parar, e a imagem ganha o espaco dos outros.
+        val outros = if (gravando) View.GONE else View.VISIBLE
+        // A segunda linha de ajustes so existe com o celular deitado.
+        for (grupo in intArrayOf(R.id.icones, R.id.rapidos, R.id.rapidos2)) findViewById<View?>(grupo)?.visibility = outros
+        botaoModo.visibility = outros
+        botaoCamera.visibility = outros
+        nomear(botaoAtualizar, versaoNova?.let { getString(R.string.atualizar, it) } ?: getString(R.string.versao, BuildConfig.VERSION_NAME))
+        // Com versao nova, o icone fica amarelo.
+        val fundoAtualizar = if (versaoNova != null) R.drawable.fundo_icone_aviso else R.drawable.fundo_icone
+        if (botaoAtualizar.tag != fundoAtualizar) {
+            botaoAtualizar.tag = fundoAtualizar
+            botaoAtualizar.setBackgroundResource(fundoAtualizar)
+            botaoAtualizar.imageTintList = ColorStateList.valueOf(if (versaoNova != null) Color.BLACK else Color.WHITE)
+        }
+        duasLinhas(botaoUso, getString(if (naMao) R.string.uso_selfie else R.string.uso_tripe))
+        duasLinhas(botaoEnquadre, getString(R.string.enquadre, enquadre.nome))
         // Na selfie o braco decide a distancia: nao ha o que escolher.
         botaoEnquadre.visibility = if (naMao) View.GONE else View.VISIBLE
         botaoDoacao.visibility = if (BuildConfig.PIX_CHAVE.isBlank()) View.GONE else View.VISIBLE
@@ -1971,11 +2009,16 @@ class TelaPrincipal : ComponentActivity() {
             botao.isEnabled = livre
             botao.alpha = if (livre) 1f else 0.4f
         }
-        botaoCamera.setText(if (frontal) R.string.camera_frente else R.string.camera_tras)
-        botaoModo.setText(if (foto) R.string.modo_foto else R.string.modo_video)
-        botaoQualidade.text = getString(R.string.qualidade, emUso.nome)
-        botaoPausar.setText(if (pausado) R.string.continuar else R.string.pausar)
-        botaoFlash.setText(if (flash) R.string.flash_ligado else R.string.flash_desligado)
+        duasLinhas(botaoCamera, getString(if (frontal) R.string.camera_frente else R.string.camera_tras))
+        duasLinhas(botaoModo, getString(if (foto) R.string.modo_foto else R.string.modo_video))
+        botaoQualidade.text = emUso.sigla
+        nomear(botaoQualidade, getString(R.string.qualidade, emUso.nome))
+        botaoPausar.setImageResource(if (pausado) R.drawable.ic_continuar else R.drawable.ic_pausar)
+        nomear(botaoPausar, getString(if (pausado) R.string.continuar else R.string.pausar))
+        duasLinhas(botaoFlash, getString(if (flash) R.string.flash_ligado else R.string.flash_desligado))
+        // Ligado, o flash fica amarelo: aparece tanto na tela preta quanto na tela branca que ilumina o rosto.
+        botaoFlash.backgroundTintList = ColorStateList.valueOf(if (flash) Color.rgb(255, 212, 0) else getColor(R.color.botao))
+        botaoFlash.setTextColor(if (flash) Color.BLACK else Color.WHITE)
         iluminarComATela(flash && !camera.temFlash)
         botaoPrincipal.setText(
             when {
@@ -1987,7 +2030,6 @@ class TelaPrincipal : ComponentActivity() {
                 else -> R.string.gravar
             }
         )
-        val gravando = estado == Estado.GRAVANDO
         val fundo = if (gravando) Color.rgb(211, 47, 47) else Color.rgb(255, 212, 0)
         botaoPrincipal.backgroundTintList = ColorStateList.valueOf(fundo)
         botaoPrincipal.setTextColor(if (gravando) Color.WHITE else Color.BLACK)
