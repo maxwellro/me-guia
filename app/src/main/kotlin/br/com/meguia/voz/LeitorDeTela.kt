@@ -51,6 +51,8 @@ class LeitorDeTela(
     contexto: Context,
     private val vozFalando: () -> Boolean,
     private val aoComecar: () -> Unit,
+    /** As janelas do programa estao escondidas do leitor: quem diz os botoes e a voz do programa. */
+    private val escondido: () -> Boolean = { false },
 ) {
     private val sons = contexto.getSystemService(AudioManager::class.java)
     private val acessibilidade = contexto.getSystemService(AccessibilityManager::class.java)
@@ -132,18 +134,22 @@ class LeitorDeTela(
     }
 
     private fun parouEm(item: View, evento: AccessibilityEvent) {
-        if (!ligado) return
+        // Escondido, ele nao le o item. Se ler assim mesmo, o som dele avisa.
+        if (!ligado || escondido()) return
         val texto = (evento.text + evento.contentDescription).filterNotNull().joinToString(" ").trim()
             .ifEmpty { (item.contentDescription ?: (item as? TextView)?.text)?.toString().orEmpty() }
         vaiLer(texto.ifEmpty { null })
         aoComecar()
     }
 
-    /** O leitor vai dizer [texto], porque parou nele ou porque uma janela abriu com esse titulo. */
-    fun vaiLer(texto: String?) {
+    /**
+     * O leitor vai dizer [texto], porque parou nele ou porque uma janela abriu com esse titulo.
+     * Vale tambem para o nome de um botao dito pela voz do programa, com o tempo dela em [duraMs].
+     */
+    fun vaiLer(texto: String?, duraMs: Long = tempoDeLeitura(texto?.length ?: 20)) {
         lido = texto
         parouMs = SystemClock.elapsedRealtime()
-        lendoAteMs = parouMs + tempoDeLeitura(texto?.length ?: 20)
+        lendoAteMs = parouMs + duraMs
     }
 
     /** O comando ouvido foi o proprio leitor falando? */
