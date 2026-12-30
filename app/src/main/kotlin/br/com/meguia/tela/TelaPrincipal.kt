@@ -29,9 +29,7 @@ import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
-import android.view.Window
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -93,6 +91,7 @@ import br.com.meguia.voz.Bipe
 import br.com.meguia.sugestao.Ditado
 import br.com.meguia.sugestao.Sugestao
 import br.com.meguia.voz.Comando
+import br.com.meguia.voz.Cortes
 import br.com.meguia.voz.Ouvinte
 import br.com.meguia.voz.Sinais
 import br.com.meguia.voz.Vez
@@ -135,7 +134,6 @@ class TelaPrincipal : ComponentActivity() {
     private lateinit var sinais: Sinais
     private lateinit var ouvinte: Ouvinte
     private lateinit var leitor: LeitorDeTela
-    private lateinit var toque: Toque
     private lateinit var microfone: Microfone
 
     private var estado = Estado.ORIENTANDO
@@ -186,6 +184,7 @@ class TelaPrincipal : ComponentActivity() {
 
     /** Aviso que o TalkBack interrompeu, para dizer quando ele terminar. */
     private var adiada: String? = null
+    private val cortes = Cortes()
 
     /** Ultima dica de luz falada, para so falar de novo quando mudar. */
     private var dicaDita: DicaDeLuz? = null
@@ -306,13 +305,13 @@ class TelaPrincipal : ComponentActivity() {
         }
         if (!ouvinte.disponivel) avisarSemComando()
         if (savedInstanceState == null) contarPreparoAnterior()
-        leitor = LeitorDeTela(this, { voz.falando }, ::aoLeitorFalar) { soAVoz }
-        toque = Toque({ soAVoz }, ::aoPassarODedo)
-        acompanhar(window, principal = true)
-        voz = Voz(this, reserva = { leitor.dizer(situacao, it) }) { funcionou ->
+        leitor = LeitorDeTela(this, { voz.falando }, ::aoLeitorFalar)
+        leitor.observar(window.decorView)
+        // A frase da tela fica fora do leitor de tela: o pedido para ele falar sai do botao grande.
+        voz = Voz(this, reserva = { leitor.dizer(botaoPrincipal, it) }) { funcionou ->
             if (!funcionou) {
                 situacao.text = SEM_VOZ
-                leitor.dizer(situacao, SEM_VOZ)
+                leitor.dizer(botaoPrincipal, SEM_VOZ)
             }
         }
         detector = DetectorDePessoa(::aoAnalisar)
@@ -349,7 +348,7 @@ class TelaPrincipal : ComponentActivity() {
             }
             .show()
         pergunta = janela
-        acompanhar(janela.window)
+        leitor.observar(janela.window?.decorView)
         val desdeMs = SystemClock.elapsedRealtime()
         val falar = object : Runnable {
             override fun run() {
@@ -417,7 +416,7 @@ class TelaPrincipal : ComponentActivity() {
             .setNegativeButton(R.string.fechar_sugestao, null)
             .show()
         pergunta = janela
-        acompanhar(janela.window)
+        leitor.observar(janela.window?.decorView)
         val enviar = janela.getButton(AlertDialog.BUTTON_POSITIVE)
         val caixa = Sugestao(this)
         // Vai comecar a ouvir: so falta o bipe e o leitor de tela terminar.
@@ -667,8 +666,6 @@ class TelaPrincipal : ComponentActivity() {
         // Nao so ao abrir do zero: o aplicativo costuma ficar aberto por horas, e a versao nova sai nesse meio tempo.
         if (procurouVersaoMs < 0 || SystemClock.elapsedRealtime() - procurouVersaoMs > 5 * 60_000) procurarVersao(aPedido = false)
         leitor.ligar()
-        toque.dica = COMO_ATIVAR.takeIf { memoria.getInt("dicasDeToque", 0) < DICAS_DE_TOQUE }
-        toque.aplicar()
         microfone.ligar()
         testesDoMicrofone = 0
         recomecarOrientacao()
@@ -875,9 +872,9 @@ class TelaPrincipal : ComponentActivity() {
                 recomecarOrientacao()
             }
             .show()
-        acompanhar(pergunta?.window)
-        // Quando o leitor de tela le as janelas, e ele quem le a pergunta.
-        if (!leitorLe) falarNaJanela(pergunta, "Escolha a qualidade na tela.")
+        leitor.observar(pergunta?.window?.decorView)
+        // Com o TalkBack ligado, e ele quem le a pergunta.
+        if (!leitor.ligado) voz.falar("Escolha a qualidade na tela.")
     }
 
     private fun escolherQualidade(nova: Qualidade) {
@@ -1110,9 +1107,8 @@ class TelaPrincipal : ComponentActivity() {
             .setNegativeButton(nao) { _, _ -> responder(false) }
             .setOnCancelListener { responder(false, clara = false) }
             .show()
-        // Com a janela escondida do leitor, ele so pode dizer o titulo dela: basta esperar para ver se comeca.
-        if (soAVoz) leitor.vaiLer(getString(titulo), ESPERA_DO_TITULO_MS) else leitor.vaiLer(getString(titulo))
-        acompanhar(pergunta?.window)
+        leitor.vaiLer(getString(titulo))
+        leitor.observar(pergunta?.window?.decorView)
         val como = when {
             !ouvinte.disponivel || !temPermissao(Manifest.permission.RECORD_AUDIO) -> " Escolha na tela."
             // A propria pergunta ja diz as duas respostas.
@@ -1180,7 +1176,7 @@ class TelaPrincipal : ComponentActivity() {
             .setOnDismissListener { aberta = false }
             .show()
         pergunta = janela
-        acompanhar(janela.window)
+        leitor.observar(janela.window?.decorView)
         lista.setOnItemClickListener { _, _, posicao, _ ->
             val pasta = pastas[posicao]
             Log.i("MeGuia", "Abriu a pasta $posicao, com ${pasta.quantas} musicas")
@@ -1248,7 +1244,7 @@ class TelaPrincipal : ComponentActivity() {
             .setOnDismissListener { fecharPrevia() }
             .show()
         pergunta = janela
-        acompanhar(janela.window)
+        leitor.observar(janela.window?.decorView)
         val usar = janela.getButton(AlertDialog.BUTTON_POSITIVE)
         usar.isEnabled = false
 
@@ -1474,24 +1470,18 @@ class TelaPrincipal : ComponentActivity() {
             }
             .show()
         pergunta = janela
-        acompanhar(janela.window)
-        // Quando o leitor de tela le as janelas, e ele quem le o texto. Senao, a voz do programa le.
-        if (!leitorLe) falarNaJanela(janela, Doacao.naVoz(chave, BuildConfig.PIX_NOME))
-    }
-
-    /** Diz a frase em uma janela. Se o leitor de tela disser o titulo dela, espera ele terminar. */
-    private fun falarNaJanela(janela: AlertDialog?, frase: String) {
-        janela ?: return
+        leitor.observar(janela.window?.decorView)
+        // Com leitor de tela, e ele quem le o texto da janela. Sem ele, a voz do programa le.
+        if (leitor.ligado) return
         val desde = SystemClock.elapsedRealtime()
-        val espera = if (leitor.ligado) 1500 else 600
         relogio.postDelayed(object : Runnable {
             override fun run() {
                 if (!janela.isShowing) return
-                if (!visivel || leitor.ocupado || voz.falando || SystemClock.elapsedRealtime() - desde < espera) {
+                if (!visivel || voz.falando || SystemClock.elapsedRealtime() - desde < 600) {
                     relogio.postDelayed(this, 150)
                     return
                 }
-                falarNaLista(frase)
+                falarNaLista(Doacao.naVoz(chave, BuildConfig.PIX_NOME))
             }
         }, 150)
     }
@@ -1661,12 +1651,6 @@ class TelaPrincipal : ComponentActivity() {
      * O botao do pau de selfie ou do controle Bluetooth faz o mesmo que o botao grande; na selfie,
      * os botoes de volume do celular tambem.
      */
-    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
-        // Com leitor de tela, o dedo que passeia pela tela chega aqui.
-        toque.passou(window, ev)
-        return super.dispatchGenericMotionEvent(ev)
-    }
-
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val aparelho: InputDevice? = event.device
         val externo = aparelho?.isExternal == true
@@ -1742,8 +1726,6 @@ class TelaPrincipal : ComponentActivity() {
         override fun run() {
             relogio.postDelayed(this, 100)
             val agora = SystemClock.elapsedRealtime()
-            // O leitor de tela pode ser ligado ou desligado com o programa aberto.
-            toque.aplicar()
             // A voz do programa e a do leitor de tela tambem chegam ao microfone.
             vez.vozDoPrograma(voz.falando || leitor.ocupado, agora)
             acompanharGiro(agora)
@@ -1786,49 +1768,20 @@ class TelaPrincipal : ComponentActivity() {
         }
     }
 
-    /** Cala na hora. O aviso cortado e repetido depois; a orientacao e refeita com a imagem do momento. */
+    /** Cala na hora. O aviso cortado e repetido depois, uma vez so; a orientacao e refeita com a imagem do momento. */
     private fun aoLeitorFalar() {
         // Sem isto, o nome de um botao lido em voz alta viraria um comando.
         ouvinte.desligar()
         // Com o TalkBack a pessoa leva mais tempo para achar o botao: o prazo recomeca.
         if (aoResponder != null) disseMs = SystemClock.elapsedRealtime()
         if (voz.falando) {
-            if (estado == Estado.ORIENTANDO || estado == Estado.PREPARANDO) adiada = emAndamento
+            if (estado == Estado.ORIENTANDO || estado == Estado.PREPARANDO) {
+                adiada = cortes.cortou(emAndamento, SystemClock.elapsedRealtime())
+            }
             voz.calar()
         }
         // Sem voz propria, quem fala as orientacoes e o leitor: reiniciar aqui faria ele repetir sem parar.
         if (voz.pronta) narrador.reiniciar()
-    }
-
-    /**
-     * Ha leitor de tela ligado, mas dentro do programa so a voz dele fala: as janelas ficam
-     * escondidas do leitor, e o nome do botao debaixo do dedo e dito aqui.
-     */
-    private val soAVoz get() = ::voz.isInitialized && voz.pronta && leitor.ligado
-
-    /** O leitor de tela le as janelas do programa: so quando o celular nao tem voz em portugues. */
-    private val leitorLe get() = leitor.ligado && !soAVoz
-
-    private fun acompanhar(janela: Window?, principal: Boolean = false) {
-        leitor.observar(janela?.decorView)
-        toque.cuidar(janela, principal)
-    }
-
-    /** O dedo parou em um item da tela, com leitor de tela ligado: a voz do programa diz o nome. */
-    private fun aoPassarODedo(fala: String, comDica: Boolean) {
-        if (comDica) memoria.edit { putInt("dicasDeToque", memoria.getInt("dicasDeToque", 0) + 1) }
-        // Sem isto, o nome de um botao dito em voz alta viraria um comando.
-        ouvinte.desligar()
-        // Quem esta procurando o botao leva mais tempo para responder: o prazo recomeca.
-        if (aoResponder != null) disseMs = SystemClock.elapsedRealtime()
-        // O aviso cortado pelo nome do botao e repetido depois.
-        if (voz.falando && (estado == Estado.ORIENTANDO || estado == Estado.PREPARANDO)) emAndamento?.let { adiada = it }
-        // O que a voz diz agora e o nome de um botao, que nao precisa ser repetido.
-        emAndamento = null
-        narrador.reiniciar()
-        // Enquanto o nome e dito, as orientacoes esperam, e o nome ouvido pelo microfone nao vale como comando.
-        leitor.vaiLer(fala, NomeFalado.tempoDaVoz(fala.length) + 400)
-        voz.falar(fala)
     }
 
     private fun orientar(agora: Long) {
@@ -2025,6 +1978,8 @@ class TelaPrincipal : ComponentActivity() {
      * O leitor de tela continua dizendo a frase inteira.
      */
     private fun duasLinhas(botao: Button, falado: String) {
+        // Escrever de novo o mesmo texto avisaria o leitor de tela de uma mudanca que nao houve.
+        if (botao.contentDescription?.toString() == falado) return
         val titulo = falado.substringBefore(": ")
         val texto = SpannableString("$titulo\n${falado.substringAfter(": ")}")
         texto.setSpan(RelativeSizeSpan(0.76f), 0, titulo.length, 0)
@@ -2063,7 +2018,7 @@ class TelaPrincipal : ComponentActivity() {
         }
         duasLinhas(botaoCamera, getString(if (frontal) R.string.camera_frente else R.string.camera_tras))
         duasLinhas(botaoModo, getString(if (foto) R.string.modo_foto else R.string.modo_video))
-        botaoQualidade.text = emUso.sigla
+        if (botaoQualidade.text.toString() != emUso.sigla) botaoQualidade.text = emUso.sigla
         nomear(botaoQualidade, getString(R.string.qualidade, emUso.nome))
         botaoPausar.setImageResource(if (pausado) R.drawable.ic_continuar else R.drawable.ic_pausar)
         nomear(botaoPausar, getString(if (pausado) R.string.continuar else R.string.pausar))
@@ -2072,7 +2027,7 @@ class TelaPrincipal : ComponentActivity() {
         botaoFlash.backgroundTintList = ColorStateList.valueOf(if (flash) Color.rgb(255, 212, 0) else getColor(R.color.botao))
         botaoFlash.setTextColor(if (flash) Color.BLACK else Color.WHITE)
         iluminarComATela(flash && !camera.temFlash)
-        botaoPrincipal.setText(
+        val principal = getString(
             when {
                 !cameraLigada -> R.string.permitir_camera
                 estado == Estado.GRAVANDO -> R.string.parar
@@ -2082,6 +2037,7 @@ class TelaPrincipal : ComponentActivity() {
                 else -> R.string.gravar
             }
         )
+        if (botaoPrincipal.text.toString() != principal) botaoPrincipal.text = principal
         val fundo = if (gravando) Color.rgb(211, 47, 47) else Color.rgb(255, 212, 0)
         botaoPrincipal.backgroundTintList = ColorStateList.valueOf(fundo)
         botaoPrincipal.setTextColor(if (gravando) Color.WHITE else Color.BLACK)
@@ -2146,13 +2102,6 @@ class TelaPrincipal : ComponentActivity() {
         const val COMO_DISPARAR = "Para disparar, aperte um botão de volume ou o botão do pau de selfie, ou diga: tirar foto."
         const val ORIGINAL_GUARDADO = "O original também ficou guardado."
         const val COMO_OUVIR = "Toque em uma música para ouvir. Toque nela de novo para pausar. Para escolher, toque em Usar esta, embaixo na tela."
-        const val COMO_ATIVAR = "Para ativar, segure o dedo parado no botão, ou toque duas vezes."
-
-        /** Quantas vezes a explicacao de como ativar e dita, uma por abertura do programa. */
-        const val DICAS_DE_TOQUE = 5
-
-        /** Tempo para o leitor de tela comecar a dizer o titulo de uma janela, se for dizer. */
-        const val ESPERA_DO_TITULO_MS = 1200L
         const val SEM_VOZ = "O celular não tem voz em português instalada."
         val NADA_GRAVADO = VideoPronto(salvo = false, segundos = 0, comSom = false, semEspaco = false)
     }

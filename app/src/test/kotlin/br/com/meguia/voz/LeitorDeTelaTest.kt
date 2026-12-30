@@ -40,3 +40,27 @@ class LeitorDeTelaTest {
 
     @Test fun `motor de voz que ignora o tipo pedido nao cala o programa`() = confere(false, true, outroLeitor)
 }
+class VezDoLeitorTest {
+
+    @Test fun `enquanto o leitor fala, a vez e dele`() {
+        assertEquals(true, vezDoLeitor(falando = true, mudou = true, passouMs = 3000))
+    }
+
+    @Test fun `leitor que nunca avisa que terminou nao deixa o programa mudo para sempre`() {
+        assertEquals(false, vezDoLeitor(falando = true, mudou = true, passouMs = 25_000))
+    }
+
+    @Test fun `depois do nome do botao, espera o leitor emendar a dica de toque`() {
+        // O leitor para, e meio segundo depois diz "toque duas vezes para ativar".
+        assertEquals(true, vezDoLeitor(falando = false, mudou = true, passouMs = 600))
+        assertEquals(true, vezDoLeitor(falando = false, mudou = true, passouMs = 1200))
+    }
+
+    @Test fun `passado o silencio, a voz do programa volta`() {
+        assertEquals(false, vezDoLeitor(falando = false, mudou = true, passouMs = 1600))
+    }
+
+    @Test fun `sem leitor falando desde que o programa abriu, nao ha espera`() {
+        assertEquals(false, vezDoLeitor(falando = false, mudou = false, passouMs = 100))
+    }
+}

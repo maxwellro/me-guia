@@ -42,6 +42,21 @@ fun outroFalando(sons: List<Som>, vozDoPrograma: Boolean): Boolean {
 fun tempoDeLeitura(letras: Int): Long = (2000L + 80L * letras).coerceAtMost(7000)
 
 /**
+ * Depois que o leitor para de falar, a voz do programa ainda espera este tempo. Ele costuma
+ * emendar outra frase logo depois do nome do botao, como "toque duas vezes para ativar": com
+ * uma espera curta, a voz do programa comecava bem nessa hora, era cortada e comecava de novo.
+ */
+const val PAUSA_DEPOIS_DO_LEITOR_MS = 1500L
+
+/**
+ * O leitor ainda tem a vez? [falando] e o que o som mostrou por ultimo, [mudou] diz se o som ja
+ * mostrou alguma coisa, e [passouMs] e ha quanto tempo foi.
+ */
+fun vezDoLeitor(falando: Boolean, mudou: Boolean, passouMs: Long): Boolean =
+    // Se o aviso de que terminou nunca vier, o programa nao pode ficar mudo para sempre.
+    if (falando) passouMs < 20_000 else mudou && passouMs < PAUSA_DEPOIS_DO_LEITOR_MS
+
+/**
  * Percebe quando o leitor de tela (TalkBack ou outro) esta falando, para a voz
  * do programa nao falar junto. O Android nao avisa isso diretamente. O que ele
  * informa e que tipo de som comecou ou terminou.
@@ -51,8 +66,6 @@ class LeitorDeTela(
     contexto: Context,
     private val vozFalando: () -> Boolean,
     private val aoComecar: () -> Unit,
-    /** As janelas do programa estao escondidas do leitor: quem diz os botoes e a voz do programa. */
-    private val escondido: () -> Boolean = { false },
 ) {
     private val sons = contexto.getSystemService(AudioManager::class.java)
     private val acessibilidade = contexto.getSystemService(AccessibilityManager::class.java)
@@ -92,9 +105,7 @@ class LeitorDeTela(
         get() {
             if (!ligado) return false
             if (SystemClock.elapsedRealtime() < lendoAteMs) return true
-            val passou = SystemClock.elapsedRealtime() - mudouMs
-            // Se o aviso de que terminou nunca vier, o programa nao pode ficar mudo para sempre.
-            return if (falando) passou < 20_000 else mudouMs > 0 && passou < 400
+            return vezDoLeitor(falando, mudouMs > 0, SystemClock.elapsedRealtime() - mudouMs)
         }
 
     private val aviso = object : AudioManager.AudioPlaybackCallback() {
@@ -134,22 +145,18 @@ class LeitorDeTela(
     }
 
     private fun parouEm(item: View, evento: AccessibilityEvent) {
-        // Escondido, ele nao le o item. Se ler assim mesmo, o som dele avisa.
-        if (!ligado || escondido()) return
+        if (!ligado) return
         val texto = (evento.text + evento.contentDescription).filterNotNull().joinToString(" ").trim()
             .ifEmpty { (item.contentDescription ?: (item as? TextView)?.text)?.toString().orEmpty() }
         vaiLer(texto.ifEmpty { null })
         aoComecar()
     }
 
-    /**
-     * O leitor vai dizer [texto], porque parou nele ou porque uma janela abriu com esse titulo.
-     * Vale tambem para o nome de um botao dito pela voz do programa, com o tempo dela em [duraMs].
-     */
-    fun vaiLer(texto: String?, duraMs: Long = tempoDeLeitura(texto?.length ?: 20)) {
+    /** O leitor vai dizer [texto], porque parou nele ou porque uma janela abriu com esse titulo. */
+    fun vaiLer(texto: String?) {
         lido = texto
         parouMs = SystemClock.elapsedRealtime()
-        lendoAteMs = parouMs + duraMs
+        lendoAteMs = parouMs + tempoDeLeitura(texto?.length ?: 20)
     }
 
     /** O comando ouvido foi o proprio leitor falando? */

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- O que se usa menos: icones sem nome escrito. O leitor de tela diz o nome de cada um.
      O primeiro icone diz, em quem inclui este arquivo, depois de qual botao o leitor passa por aqui:
-     os icones ficam no alto da tela, mas o leitor chega primeiro na frase e no botao de gravar. -->
+     os icones ficam no alto da tela, mas o leitor chega primeiro no botao de gravar e nos ajustes. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <ImageButton

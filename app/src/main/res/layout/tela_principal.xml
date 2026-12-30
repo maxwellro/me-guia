@@ -49,10 +49,11 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- Sem accessibilityLiveRegion de proposito: quem fala a orientacao e a
-         voz do programa. Se o TalkBack lesse junto, as duas vozes se atropelariam. -->
+    <!-- Fora do leitor de tela de proposito: quem fala a orientacao e a voz do programa.
+         Se o leitor parasse nesta frase, leria junto e as duas vozes se atropelariam. -->
     <TextView
         android:id="@+id/situacao"
+        android:importantForAccessibility="no"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
@@ -95,6 +96,7 @@
         <Button
             android:id="@+id/botaoPrincipal"
             style="@style/BotaoPrincipal"
+            android:accessibilityTraversalBefore="@+id/botaoUso"
             android:layout_width="0dp"
             android:layout_height="96dp"
             android:layout_margin="4dp"
