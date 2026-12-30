@@ -2,6 +2,8 @@ package br.com.meguia.tela
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -18,6 +20,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import android.view.HapticFeedbackConstants
+import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
@@ -44,15 +49,19 @@ import br.com.meguia.atualizacao.Atualizador
 import br.com.meguia.atualizacao.Versao
 import br.com.meguia.camera.Ajuste
 import br.com.meguia.camera.CameraControle
+import br.com.meguia.camera.Disparo
 import br.com.meguia.camera.Microfone
 import br.com.meguia.camera.Otg
 import br.com.meguia.camera.Qualidade
 import br.com.meguia.camera.Sinal
 import br.com.meguia.camera.VideoPronto
+import br.com.meguia.doacao.Doacao
 import br.com.meguia.edicao.Andamento
 import br.com.meguia.edicao.Conferencia
 import br.com.meguia.edicao.Editor
 import br.com.meguia.edicao.Musica
+import br.com.meguia.edicao.Pasta
+import br.com.meguia.edicao.Pastas
 import br.com.meguia.edicao.Previa
 import br.com.meguia.edicao.SaiuDoLugar
 import br.com.meguia.edicao.VideoEditado
@@ -61,6 +70,7 @@ import br.com.meguia.edicao.musicasDoCelular
 import br.com.meguia.orientacao.AvaliadorDeLuz
 import br.com.meguia.orientacao.Corpo
 import br.com.meguia.orientacao.DicaDeLuz
+import br.com.meguia.orientacao.Enquadre
 import br.com.meguia.orientacao.Escuro
 import br.com.meguia.orientacao.LuzDoRosto
 import br.com.meguia.orientacao.Narrador
@@ -89,7 +99,7 @@ class TelaPrincipal : ComponentActivity() {
     /** PREPARANDO: a voz confirma o pedido. CONTANDO: tres segundos de bipes. Depois, silencio. */
     private enum class Estado { ORIENTANDO, PREPARANDO, CONTANDO, GRAVANDO, SALVANDO }
 
-    private val orientador = Orientador()
+    private var orientador = Orientador()
     private val narrador = Narrador()
     private val vez = Vez()
     private val avaliador = AvaliadorDeLuz()
@@ -101,6 +111,9 @@ class TelaPrincipal : ComponentActivity() {
     private lateinit var botaoCamera: Button
     private lateinit var botaoModo: Button
     private lateinit var botaoQualidade: Button
+    private lateinit var botaoUso: Button
+    private lateinit var botaoDoacao: Button
+    private lateinit var botaoEnquadre: Button
     private lateinit var botaoPausar: Button
     private lateinit var botaoFlash: Button
     private lateinit var botaoSugestao: Button
@@ -120,6 +133,14 @@ class TelaPrincipal : ComponentActivity() {
     private var estado = Estado.ORIENTANDO
     private var frontal = true
     private var foto = false
+
+    /** Selfie: o celular na mao ou no pau de selfie. Falso e o tripe. */
+    private var naMao = false
+    private var enquadre = Enquadre.MEIO_CORPO
+
+    /** A pergunta "selfie ou tripe?" e feita uma vez a cada abertura. */
+    private var perguntouUso = false
+    private var ultimoDisparoMs: Long? = null
     private var qualidade: Qualidade? = null
     private var emUso = Qualidade.MEDIA
     private var disponiveis = emptyList<Qualidade>()
@@ -259,6 +280,10 @@ class TelaPrincipal : ComponentActivity() {
 
         frontal = memoria.getBoolean("frontal", true)
         foto = memoria.getBoolean("foto", false)
+        naMao = memoria.getBoolean("naMao", false)
+        enquadre = Enquadre.doNome(memoria.getString("enquadre", null))
+        // Girar a tela ou voltar depois de o Android fechar o programa nao e abrir de novo.
+        perguntouUso = savedInstanceState != null
         qualidade = Qualidade.entries.find { it.name == memoria.getString("qualidade", null) }
 
         nivel = Nivel(this)
@@ -282,6 +307,7 @@ class TelaPrincipal : ComponentActivity() {
             }
         }
         detector = DetectorDePessoa(::aoAnalisar)
+        aplicarEnquadre()
         camera = CameraControle(this, findViewById(R.id.imagem), detector, ::aoLigarCamera) { cameraFalhou = true }
 
         // Ao girar a tela a camera ja estava pronta: nao precisa saudar de novo.
@@ -549,6 +575,9 @@ class TelaPrincipal : ComponentActivity() {
         botaoCamera = findViewById(R.id.botaoCamera)
         botaoModo = findViewById(R.id.botaoModo)
         botaoQualidade = findViewById(R.id.botaoQualidade)
+        botaoUso = findViewById(R.id.botaoUso)
+        botaoDoacao = findViewById(R.id.botaoDoacao)
+        botaoEnquadre = findViewById(R.id.botaoEnquadre)
         botaoPausar = findViewById(R.id.botaoPausar)
         botaoFlash = findViewById(R.id.botaoFlash)
         botaoSugestao = findViewById(R.id.botaoSugestao)
@@ -556,6 +585,9 @@ class TelaPrincipal : ComponentActivity() {
         botaoPrincipal = findViewById(R.id.botaoPrincipal)
         botaoCamera.setOnClickListener { trocarCamera() }
         botaoModo.setOnClickListener { trocarModo() }
+        botaoUso.setOnClickListener { mudarUso(!naMao) }
+        botaoDoacao.setOnClickListener { abrirDoacao() }
+        botaoEnquadre.setOnClickListener { mudarEnquadre(enquadre.proximo()) }
         botaoQualidade.setOnClickListener { perguntarQualidade() }
         botaoPausar.setOnClickListener { pausarOuContinuar() }
         botaoFlash.setOnClickListener { mudarFlash(!flash) }
@@ -610,6 +642,7 @@ class TelaPrincipal : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean("pausado", pausado)
+        outState.putBoolean("perguntouUso", perguntouUso)
         outState.putBoolean("avisouExterno", avisouExterno)
         // A tela de arquivos pode fazer o Android fechar esta enquanto a pessoa escolhe.
         outState.putString("videoNovo", videoNovo?.toString())
@@ -749,6 +782,58 @@ class TelaPrincipal : ComponentActivity() {
         }
     }
 
+    /** As medidas mudam com o jeito de usar e com o enquadramento escolhido. */
+    private fun aplicarEnquadre() {
+        orientador = Orientador(Enquadre.medidas(naMao, enquadre))
+        detector.longe = !naMao && enquadre == Enquadre.CORPO_INTEIRO
+    }
+
+    private fun mudarUso(selfie: Boolean, dizerQual: Boolean = true) {
+        naMao = selfie
+        memoria.edit { putBoolean("naMao", naMao) }
+        aplicarEnquadre()
+        recomecarOrientacao()
+        mostrarBotoes()
+        if (!dizerQual) return
+        // A explicacao comprida so nas primeiras vezes.
+        val vezes = memoria.getInt("explicouSelfie", 0)
+        val explicar = selfie && vezes < 3
+        if (explicar) memoria.edit { putInt("explicouSelfie", vezes + 1) }
+        juntarRecado(
+            when {
+                explicar -> "Selfie. $COMO_DISPARAR"
+                selfie -> "Selfie."
+                else -> "Tripé."
+            }
+        )
+    }
+
+    private fun mudarEnquadre(novo: Enquadre, dizerQual: Boolean = true) {
+        enquadre = novo
+        memoria.edit { putString("enquadre", novo.name) }
+        aplicarEnquadre()
+        recomecarOrientacao()
+        mostrarBotoes()
+        if (dizerQual) recado = novo.aviso
+    }
+
+    /** Uma vez a cada abertura, e curta. Sem resposta, fica como estava da ultima vez. */
+    private fun perguntarUso() {
+        perguntouUso = true
+        perguntar(
+            R.string.pergunta_uso, "Selfie ou tripé?", prazoMs = 20_000,
+            sim = R.string.selfie, nao = R.string.tripe, uso = true,
+        ) { selfie ->
+            perguntando = false
+            Log.i("MeGuia", "Selfie: $selfie, resposta clara: $respostaClara")
+            val antes = recado
+            recado = null
+            if (respostaClara) mudarUso(selfie) else juntarRecado(if (naMao) "Fico na selfie." else "Fico no tripé.")
+            // O que ja estava para ser dito vem depois da resposta.
+            antes?.let(::juntarRecado)
+        }
+    }
+
     private fun trocarModo() {
         foto = !foto
         memoria.edit { putBoolean("foto", foto) }
@@ -829,7 +914,7 @@ class TelaPrincipal : ComponentActivity() {
             return
         }
         if (aoResponder != null) {
-            if (visivel) responder(comando == Comando.SIM)
+            if (visivel) responder(comando == Comando.SIM || comando == Comando.SELFIE)
             return
         }
         if (!visivel || !cameraLigada || perguntando || estado != Estado.ORIENTANDO) return
@@ -846,8 +931,28 @@ class TelaPrincipal : ComponentActivity() {
             if (versaoNova != null) ofereceuVersao = false else procurarVersao(aPedido = true)
             return
         }
+        if (comando == Comando.DOACAO) {
+            abrirDoacao()
+            return
+        }
+        if (comando == Comando.SELFIE || comando == Comando.TRIPE) {
+            mudarUso(comando == Comando.SELFIE)
+            return
+        }
+        // Pedir a foto de rosto ou de corpo inteiro ja escolhe o enquadramento. Na selfie o rosto ja e o
+        // assunto; corpo inteiro nao cabe com o celular na mao, entao passa para o tripe.
+        val pedido = when (comando) {
+            Comando.FOTO_ROSTO -> Enquadre.ROSTO
+            Comando.FOTO_CORPO -> Enquadre.CORPO_INTEIRO
+            Comando.FOTO_MEIO -> Enquadre.MEIO_CORPO
+            else -> null
+        }
+        if (pedido != null) {
+            if (naMao && pedido == Enquadre.CORPO_INTEIRO) mudarUso(false, dizerQual = false)
+            if (!naMao && pedido != enquadre) mudarEnquadre(pedido, dizerQual = false)
+        }
         // O comando escolhe o modo: nao precisa achar o botao na tela.
-        val querFoto = if (comando == Comando.COMECAR) foto else comando == Comando.FOTO
+        val querFoto = if (comando == Comando.COMECAR) foto else comando == Comando.FOTO || pedido != null
         if (querFoto != foto) {
             foto = querFoto
             memoria.edit { putBoolean("foto", foto) }
@@ -971,7 +1076,15 @@ class TelaPrincipal : ComponentActivity() {
     }
 
     /** Pergunta de sim ou nao, que aceita a voz e os botoes. Com [prazoMs], o silencio vale como nao. */
-    private fun perguntar(titulo: Int, frase: String, prazoMs: Long? = null, aoResponder: (Boolean) -> Unit) {
+    private fun perguntar(
+        titulo: Int,
+        frase: String,
+        prazoMs: Long? = null,
+        sim: Int = R.string.sim,
+        nao: Int = R.string.nao,
+        uso: Boolean = false,
+        aoResponder: (Boolean) -> Unit,
+    ) {
         adiada = null
         perguntando = true
         this.aoResponder = aoResponder
@@ -979,16 +1092,22 @@ class TelaPrincipal : ComponentActivity() {
         ouvinte.desligar()
         microfone.cancelarTeste()
         ouvinte.esperandoResposta = true
+        ouvinte.esperandoUso = uso
         pergunta = AlertDialog.Builder(this)
             .setTitle(titulo)
-            .setPositiveButton(R.string.sim) { _, _ -> responder(true) }
-            .setNegativeButton(R.string.nao) { _, _ -> responder(false) }
+            .setPositiveButton(sim) { _, _ -> responder(true) }
+            .setNegativeButton(nao) { _, _ -> responder(false) }
             .setOnCancelListener { responder(false, clara = false) }
             .show()
         leitor.vaiLer(getString(titulo))
         leitor.observar(pergunta?.window?.decorView)
-        val como = if (ouvinte.disponivel && temPermissao(Manifest.permission.RECORD_AUDIO)) "Diga sim ou não." else "Escolha na tela."
-        dizer("$frase $como")
+        val como = when {
+            !ouvinte.disponivel || !temPermissao(Manifest.permission.RECORD_AUDIO) -> " Escolha na tela."
+            // A propria pergunta ja diz as duas respostas.
+            uso -> ""
+            else -> " Diga sim ou não."
+        }
+        dizer("$frase$como")
     }
 
     private fun responder(sim: Boolean, clara: Boolean = true) {
@@ -997,6 +1116,7 @@ class TelaPrincipal : ComponentActivity() {
         respostaClara = clara
         ouvinte.desligar()
         ouvinte.esperandoResposta = false
+        ouvinte.esperandoUso = false
         adiada = null
         voz.calar()
         pergunta?.dismiss()
@@ -1021,15 +1141,60 @@ class TelaPrincipal : ComponentActivity() {
         // A ultima usada vem primeiro: quem grava sempre costuma repetir a trilha.
         val ultima = memoria.getString("trilha", null)
         val musicas = musicasDoCelular(this).sortedBy { it.uri.toString() != ultima }
-        Log.i("MeGuia", "Musicas no celular: ${musicas.size}")
-        if (musicas.isEmpty()) procurarMusica() else mostrarTrilhas(musicas)
+        // Todas juntas vira uma lista comprida e misturada: primeiro a pasta, depois a musica.
+        val pastas = Pastas.agrupar(musicas.map { it.pasta }, primeiro = musicas.firstOrNull { it.uri.toString() == ultima }?.pasta)
+        Log.i("MeGuia", "Musicas no celular: ${musicas.size}, em ${pastas.size} pastas")
+        when {
+            musicas.isEmpty() -> procurarMusica()
+            pastas.size == 1 -> mostrarTrilhas(musicas)
+            else -> mostrarPastas(musicas, pastas)
+        }
+    }
+
+    /** Tocar em uma pasta abre as musicas dela. */
+    private fun mostrarPastas(musicas: List<Musica>, pastas: List<Pasta>) {
+        if (videoNovo == null || isFinishing) return
+        perguntando = true
+        val construtor = AlertDialog.Builder(this)
+        val lista = ListView(construtor.context)
+        lista.adapter = ArrayAdapter(construtor.context, R.layout.item_pasta, android.R.id.text1, pastas.map { it.linha })
+        var aberta = true
+        val janela = construtor
+            .setTitle(R.string.escolha_pasta)
+            .setView(lista)
+            .setNeutralButton(R.string.outra_pasta) { _, _ -> procurarMusica() }
+            .setNegativeButton(R.string.sem_trilha) { _, _ -> editarVideo(null) }
+            .setOnCancelListener { editarVideo(null) }
+            .setOnDismissListener { aberta = false }
+            .show()
+        pergunta = janela
+        leitor.observar(janela.window?.decorView)
+        lista.setOnItemClickListener { _, _, posicao, _ ->
+            val pasta = pastas[posicao]
+            Log.i("MeGuia", "Abriu a pasta $posicao, com ${pasta.quantas} musicas")
+            voz.calar()
+            janela.dismiss()
+            mostrarTrilhas(musicas.filter { Pastas.daPasta(it.pasta, pasta) }, pasta = pasta.nome, temPastas = true)
+        }
+        // O TalkBack le o titulo primeiro. A explicacao vem depois.
+        val desde = SystemClock.elapsedRealtime()
+        relogio.postDelayed(object : Runnable {
+            override fun run() {
+                if (!aberta || pergunta !== janela) return
+                if (!visivel || leitor.ocupado || voz.falando || SystemClock.elapsedRealtime() - desde < 1500) {
+                    relogio.postDelayed(this, 150)
+                    return
+                }
+                falarNaLista("São ${pastas.size} pastas com música. Toque na pasta para ver as músicas dela.")
+            }
+        }, 150)
     }
 
     /** O arquivo escolhido entra no alto da lista ja tocando, para ouvir antes de confirmar. */
     private fun aoEscolherArquivo(uri: Uri?) {
         val musicas = musicasDoCelular(this)
         when {
-            uri != null -> mostrarTrilhas(listOf(musicaDoArquivo(this, uri)) + musicas, tocarPrimeira = true)
+            uri != null -> mostrarTrilhas(listOf(musicaDoArquivo(this, uri)), tocarPrimeira = true, temPastas = musicas.isNotEmpty())
             musicas.isEmpty() -> editarVideo(null)
             // Desistiu da outra pasta: volta para a lista.
             else -> listarMusicas()
@@ -1037,7 +1202,12 @@ class TelaPrincipal : ComponentActivity() {
     }
 
     /** Tocar em uma musica faz ela soar; tocar de novo pausa. So o botao "Usar esta" escolhe. */
-    private fun mostrarTrilhas(musicas: List<Musica>, tocarPrimeira: Boolean = false) {
+    private fun mostrarTrilhas(
+        musicas: List<Musica>,
+        tocarPrimeira: Boolean = false,
+        pasta: String? = null,
+        temPastas: Boolean = false,
+    ) {
         if (videoNovo == null || isFinishing) return
         perguntando = true
         val construtor = AlertDialog.Builder(this)
@@ -1054,10 +1224,13 @@ class TelaPrincipal : ComponentActivity() {
         arrumarLista?.invoke()
         var escolhida = -1
         val janela = construtor
-            .setTitle(R.string.escolha_trilha)
+            .setTitle(pasta?.let { getString(R.string.pasta, it) } ?: getString(R.string.escolha_trilha))
             .setView(tela)
             .setPositiveButton(R.string.usar_trilha) { _, _ -> musicas.getOrNull(escolhida)?.let { editarVideo(it.uri) } }
-            .setNeutralButton(R.string.outra_pasta) { _, _ -> procurarMusica() }
+            // Dentro de uma pasta, o caminho de volta e a lista de pastas, que tambem leva as outras pastas do Android.
+            .setNeutralButton(if (temPastas) R.string.voltar_pastas else R.string.outra_pasta) { _, _ ->
+                if (temPastas) listarMusicas() else procurarMusica()
+            }
             .setNegativeButton(R.string.sem_trilha) { _, _ -> editarVideo(null) }
             .setOnCancelListener { editarVideo(null) }
             .setOnDismissListener { fecharPrevia() }
@@ -1218,12 +1391,91 @@ class TelaPrincipal : ComponentActivity() {
         val pronto = feito?.arquivo
         if (feito == null || !feito.novo || pronto == null) {
             recado = aviso
+            juntarApelo()
+        } else if (Conferencia.soOFinal(feito.cortouMs, comTrilha)) {
+            // So um corte no finalzinho: dois videos quase iguais ocupariam o dobro da memoria.
+            recado = aviso
+            ficarSoComOPronto(original, pronto, feito.segundos, aPedido = false)
         } else if (!visivel || isFinishing) {
             // Sem ninguem para responder, nao se apaga nada.
             recado = "$aviso $ORIGINAL_GUARDADO"
         } else {
             perguntarOriginal(aviso, original, pronto, feito.segundos)
         }
+    }
+
+    /** Confere o video pronto e so entao apaga o original. Na duvida, o original fica. */
+    private fun ficarSoComOPronto(original: Uri, pronto: Uri, segundos: Long, aPedido: Boolean) {
+        oficina.execute {
+            val inteiro = Editor(applicationContext).inteiro(pronto, segundos)
+            val apagou = inteiro &&
+                runCatching { contentResolver.delete(original, null, null) > 0 }
+                    .onFailure { Log.e("MeGuia", "Nao deu para apagar o original", it) }
+                    .getOrDefault(false)
+            Log.i("MeGuia", "Original: pronto inteiro=$inteiro apagou=$apagou a pedido=$aPedido")
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                juntarRecado(
+                    when {
+                        apagou && aPedido -> "Certo. Apaguei o original. Ficou só o vídeo pronto."
+                        apagou -> "Guardei só o vídeo cortado."
+                        !inteiro -> "Não consegui conferir o vídeo pronto, então o original continua guardado."
+                        else -> "Não consegui apagar o original. Ele continua guardado."
+                    }
+                )
+                juntarApelo()
+            }
+        }
+    }
+
+    // ---------- Doacao ----------
+
+    /** Uma frase curta no fim do video, no maximo uma vez por dia. */
+    private fun juntarApelo() {
+        if (!Doacao.horaDoApelo(BuildConfig.PIX_CHAVE, memoria.getLong("apeloDia", -1), hoje())) return
+        memoria.edit { putLong("apeloDia", hoje()) }
+        juntarRecado(Doacao.APELO)
+    }
+
+    private fun abrirDoacao() {
+        val chave = BuildConfig.PIX_CHAVE
+        if (chave.isBlank() || perguntando || isFinishing || estado != Estado.ORIENTANDO) return
+        perguntando = true
+        recado = null
+        adiada = null
+        ouvinte.desligar()
+        voz.calar()
+        val janela = AlertDialog.Builder(this)
+            .setTitle(R.string.doacao)
+            .setMessage(Doacao.naTela(chave, BuildConfig.PIX_NOME))
+            .setPositiveButton(R.string.copiar_chave) { _, _ ->
+                val area = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                area.setPrimaryClip(ClipData.newPlainText("Chave Pix", Doacao.soNumeros(chave).ifEmpty { chave }))
+                juntarRecado("Chave Pix copiada. Abra o aplicativo do seu banco e cole na área Pix. Obrigado.")
+            }
+            .setNegativeButton(R.string.fechar, null)
+            .setOnDismissListener {
+                voz.calar()
+                perguntando = false
+                esperarAteMs = SystemClock.elapsedRealtime() + if (leitor.ligado) 1500 else 300
+                recomecarOrientacao()
+            }
+            .show()
+        pergunta = janela
+        leitor.observar(janela.window?.decorView)
+        // Com leitor de tela, e ele quem le o texto da janela. Sem ele, a voz do programa le.
+        if (leitor.ligado) return
+        val desde = SystemClock.elapsedRealtime()
+        relogio.postDelayed(object : Runnable {
+            override fun run() {
+                if (!janela.isShowing) return
+                if (!visivel || voz.falando || SystemClock.elapsedRealtime() - desde < 600) {
+                    relogio.postDelayed(this, 150)
+                    return
+                }
+                falarNaLista(Doacao.naVoz(chave, BuildConfig.PIX_NOME))
+            }
+        }, 150)
     }
 
     /**
@@ -1235,27 +1487,11 @@ class TelaPrincipal : ComponentActivity() {
         perguntar(R.string.pergunta_original, "$aviso Deseja guardar também o vídeo original?", prazoMs = 30_000) { sim ->
             perguntando = false
             Log.i("MeGuia", "Guardar o original: $sim, resposta clara: $respostaClara")
-            if (sim || !respostaClara) {
+            if (Conferencia.podeApagar(querGuardar = sim, respostaClara = respostaClara, prontoInteiro = true)) {
+                ficarSoComOPronto(original, pronto, segundos, aPedido = true)
+            } else {
                 juntarRecado(if (sim) "Certo. $ORIGINAL_GUARDADO" else "Sem resposta. $ORIGINAL_GUARDADO")
-                return@perguntar
-            }
-            oficina.execute {
-                val inteiro = Editor(applicationContext).inteiro(pronto, segundos)
-                val apagou = Conferencia.podeApagar(querGuardar = false, respostaClara = true, prontoInteiro = inteiro) &&
-                    runCatching { contentResolver.delete(original, null, null) > 0 }
-                        .onFailure { Log.e("MeGuia", "Nao deu para apagar o original", it) }
-                        .getOrDefault(false)
-                Log.i("MeGuia", "Original: pronto inteiro=$inteiro apagou=$apagou")
-                runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    juntarRecado(
-                        when {
-                            apagou -> "Certo. Apaguei o original. Ficou só o vídeo pronto."
-                            !inteiro -> "Não consegui conferir o vídeo pronto, então o original continua guardado."
-                            else -> "Não consegui apagar o original. Ele continua guardado."
-                        }
-                    )
-                }
+                juntarApelo()
             }
         }
     }
@@ -1402,8 +1638,27 @@ class TelaPrincipal : ComponentActivity() {
         return if (m == 0L) segundos else if (s == 0L) minutos else "$minutos e $segundos"
     }
 
-    /** Durante a gravacao, os botoes de volume param o video sem precisar achar nada na tela. */
+    /**
+     * Durante a gravacao, os botoes de volume param o video sem precisar achar nada na tela.
+     * O botao do pau de selfie ou do controle Bluetooth faz o mesmo que o botao grande; na selfie,
+     * os botoes de volume do celular tambem.
+     */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val aparelho: InputDevice? = event.device
+        val externo = aparelho?.isExternal == true
+        val teclado = aparelho?.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC &&
+            aparelho.keyCharacterMap?.keyboardType == KeyCharacterMap.FULL
+        if (cameraLigada && Disparo.dispara(event.keyCode, externo, teclado, naMao)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                val agora = SystemClock.elapsedRealtime()
+                if (!Disparo.repetido(agora, ultimoDisparoMs) && !perguntando) {
+                    ultimoDisparoMs = agora
+                    Log.i("MeGuia", "Disparo pela tecla ${event.keyCode}, externo=$externo")
+                    aoTocarPrincipal()
+                }
+            }
+            return true
+        }
         val volume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
         if (volume && estado == Estado.GRAVANDO) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) pararGravacao()
@@ -1528,6 +1783,10 @@ class TelaPrincipal : ComponentActivity() {
         // Quando a propria voz do programa diz o comando, o ouvido fica fechado.
         if (falando && dizendoComando) ouvirDesdeMs = agora + 500
         if (agora >= ouvirDesdeMs && !microfone.testando && temPermissao(Manifest.permission.RECORD_AUDIO)) ouvinte.ligar()
+        if (!perguntouUso) {
+            if (!falando) perguntarUso()
+            return
+        }
         val aviso = recado
         if (aviso != null) {
             if (falando) return
@@ -1565,7 +1824,11 @@ class TelaPrincipal : ComponentActivity() {
         val orientacao = resultado.orientacao
         if (orientacao != anterior) {
             Log.i("MeGuia", "Orientacao: $orientacao")
-            if (orientacao == Orientacao.CENTRALIZADO) bipe.acertou()
+            if (orientacao == Orientacao.CENTRALIZADO) {
+                bipe.acertou()
+                // Com o celular na mao, da para sentir que chegou no lugar.
+                if (naMao) botaoPrincipal.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
             anterior = orientacao
         }
         val estaEscuro = escuro.atualizar(sensorDeLuz.lux, detector.claridade, avaliador.dica == DicaDeLuz.ESCURA, agora)
@@ -1697,7 +1960,14 @@ class TelaPrincipal : ComponentActivity() {
     private fun mostrarBotoes() {
         val livre = cameraLigada && estado == Estado.ORIENTANDO
         botaoAtualizar.text = versaoNova?.let { getString(R.string.atualizar, it) } ?: getString(R.string.versao, BuildConfig.VERSION_NAME)
-        for (botao in listOf(botaoCamera, botaoModo, botaoQualidade, botaoPausar, botaoFlash, botaoSugestao, botaoAtualizar)) {
+        botaoUso.setText(if (naMao) R.string.uso_selfie else R.string.uso_tripe)
+        botaoEnquadre.text = getString(R.string.enquadre, enquadre.nome)
+        // Na selfie o braco decide a distancia: nao ha o que escolher.
+        botaoEnquadre.visibility = if (naMao) View.GONE else View.VISIBLE
+        botaoDoacao.visibility = if (BuildConfig.PIX_CHAVE.isBlank()) View.GONE else View.VISIBLE
+        botaoDoacao.isEnabled = livre
+        botaoDoacao.alpha = if (livre) 1f else 0.4f
+        for (botao in listOf(botaoCamera, botaoModo, botaoQualidade, botaoPausar, botaoFlash, botaoSugestao, botaoAtualizar, botaoUso, botaoEnquadre)) {
             botao.isEnabled = livre
             botao.alpha = if (livre) 1f else 0.4f
         }
@@ -1779,6 +2049,7 @@ class TelaPrincipal : ComponentActivity() {
             "O Me Guia fecha sozinho. Quando terminar, é só abrir de novo."
         const val NAO_INSTALOU = "A atualização não foi instalada. Para tentar de novo, toque no botão Atualizar."
         const val FIQUE_AQUI = "Fique no Me Guia até eu avisar que terminou."
+        const val COMO_DISPARAR = "Para disparar, aperte um botão de volume ou o botão do pau de selfie, ou diga: tirar foto."
         const val ORIGINAL_GUARDADO = "O original também ficou guardado."
         const val COMO_OUVIR = "Toque em uma música para ouvir. Toque nela de novo para pausar. Para escolher, toque em Usar esta, embaixo na tela."
         const val SEM_VOZ = "O celular não tem voz em português instalada."

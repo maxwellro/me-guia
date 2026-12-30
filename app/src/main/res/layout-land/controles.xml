@@ -9,7 +9,7 @@
         android:id="@+id/situacao"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1.3"
+        android:layout_weight="1.2"
         android:autoSizeMaxTextSize="20sp"
         android:autoSizeMinTextSize="11sp"
         android:autoSizeTextType="uniform"
@@ -53,20 +53,42 @@
             android:text="@string/caixa_sugestao" />
     </LinearLayout>
 
-    <!-- Diz a versao instalada e procura atualizacao. Quando ha versao nova, vira o botao de atualizar. -->
-    <Button
-        android:id="@+id/botaoAtualizar"
-        style="@style/BotaoPequenoDeitado"
+    <!-- Selfie (na mao ou no pau de selfie) ou tripe. No tripe, quanto da pessoa aparece. -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoUso" style="@style/BotaoPequenoDeitado" />
+
+        <Button android:id="@+id/botaoEnquadre" style="@style/BotaoPequenoDeitado" />
+    </LinearLayout>
+
+    <!-- Diz a versao instalada e procura atualizacao. Quando ha versao nova, vira o botao de atualizar. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoAtualizar" style="@style/BotaoPequenoDeitado" />
+
+        <!-- Discreto: mais estreito, e so aparece quando ha chave Pix. -->
+        <Button
+            android:id="@+id/botaoDoacao"
+            style="@style/BotaoPequenoDeitado"
+            android:layout_weight="0.45"
+            android:text="@string/doacao"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/botaoPrincipal"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_margin="4dp"
-        android:layout_weight="1.6"
+        android:layout_weight="1.5"
         android:autoSizeMaxTextSize="26sp"
         android:autoSizeMinTextSize="13sp"
         android:autoSizeTextType="uniform"

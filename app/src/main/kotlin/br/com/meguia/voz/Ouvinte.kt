@@ -40,7 +40,7 @@ class Ouvinte(
                     RecognizerIntent.EXTRA_BIASING_STRINGS,
                     arrayListOf(
                         "pode gravar", "iniciar gravação", "tirar foto", "ligar o flash", "desligar o flash",
-                        "caixa de sugestão", "sim", "não",
+                        "caixa de sugestão", "sim", "não", "selfie", "tripé", "foto de corpo inteiro", "foto de rosto",
                     ),
                 )
             }
@@ -71,6 +71,9 @@ class Ouvinte(
 
     /** Verdadeiro enquanto espera um sim ou nao, em vez de um comando. */
     var esperandoResposta = false
+
+    /** A pergunta aberta e "selfie ou tripe?". */
+    var esperandoUso = false
 
     /** Com leitor de tela, palavra solta nao vale: ele diz "foto" e "gravar" o tempo todo. */
     var soPedidoInteiro = false
@@ -131,7 +134,11 @@ class Ouvinte(
         // Ja ha palavras, mesmo sem comando: alguem esta falando.
         if (!terminou && ligado && frases.any { it.isNotBlank() }) aoFalar(true)
         val comando = frases.firstNotNullOfOrNull {
-            if (esperandoResposta) Comando.resposta(it) else Comando.achar(it, terminou && !soPedidoInteiro)
+            when {
+                esperandoUso -> Comando.uso(it)
+                esperandoResposta -> Comando.resposta(it)
+                else -> Comando.achar(it, terminou && !soPedidoInteiro)
+            }
         } ?: return false
         if (!ligado) return true
         Log.i("MeGuia", "Comando: $comando")

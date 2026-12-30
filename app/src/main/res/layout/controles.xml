@@ -46,6 +46,17 @@
             android:text="@string/caixa_sugestao" />
     </LinearLayout>
 
+    <!-- Selfie (na mao ou no pau de selfie) ou tripe. No tripe, quanto da pessoa aparece. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button android:id="@+id/botaoUso" style="@style/BotaoPequeno" />
+
+        <Button android:id="@+id/botaoEnquadre" style="@style/BotaoPequeno" />
+    </LinearLayout>
+
     <!-- Diz a versao instalada e procura atualizacao. Quando ha versao nova, vira o botao de atualizar. -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -55,6 +66,14 @@
         <Button
             android:id="@+id/botaoAtualizar"
             style="@style/BotaoPequeno" />
+
+        <!-- Discreto: mais estreito, e so aparece quando ha chave Pix. -->
+        <Button
+            android:id="@+id/botaoDoacao"
+            style="@style/BotaoPequeno"
+            android:layout_weight="0.45"
+            android:text="@string/doacao"
+            android:visibility="gone" />
     </LinearLayout>
 
     <Button

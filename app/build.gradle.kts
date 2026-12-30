@@ -9,6 +9,12 @@ val nomeAntigo = project.hasProperty("nomeAntigo")
 val assinatura = rootProject.file("ferramentas/assinatura/assinatura.properties").takeIf { it.exists() }
     ?.let { arquivo -> Properties().apply { arquivo.inputStream().use(::load) } }
 
+// Chave Pix das doacoes e o nome que o banco mostra, em UTF-8.
+val pix = Properties().apply {
+    rootProject.file("ferramentas/doacao/pix.properties").takeIf { it.exists() }
+        ?.let { arquivo -> arquivo.reader(Charsets.UTF_8).use { load(it) } }
+}
+
 android {
     namespace = "br.com.meguia"
     compileSdk = 37
@@ -18,11 +24,14 @@ android {
         applicationId = if (nomeAntigo) "br.com.meguia" else "br.com.meguia.camera"
         minSdk = 29
         targetSdk = 36
-        versionCode = 32
-        versionName = "0.32"
+        versionCode = 33
+        versionName = "0.33"
         // Endereco da planilha das sugestoes. Sem ele, o texto vai pelo WhatsApp.
         val caixa = rootProject.file("ferramentas/sugestao/endereco.txt").takeIf { it.exists() }?.readText()?.trim().orEmpty()
         buildConfigField("String", "CAIXA_DE_SUGESTAO", "\"$caixa\"")
+        // Chave Pix das doacoes e o nome que o banco mostra. Sem o arquivo, o botao de doacao nao aparece.
+        buildConfigField("String", "PIX_CHAVE", "\"${pix.getProperty("chave", "").trim()}\"")
+        buildConfigField("String", "PIX_NOME", "\"${pix.getProperty("nome", "").trim()}\"")
         // Muitos celulares baratos ainda usam Android de 32 bits.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

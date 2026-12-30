@@ -13,6 +13,12 @@ object Conferencia {
         bytes > 0 && !pendente && segundos >= 0 && abs(segundos - esperado) <= 3 && segundos * 2 >= esperado
 
     /**
+     * Quando a edicao foi so um corte no finalzinho, guardar os dois videos e gastar memoria a toa:
+     * fica so o cortado, sem perguntar. Com trilha, ou com um corte grande, a pessoa decide.
+     */
+    fun soOFinal(cortouMs: Long, comTrilha: Boolean): Boolean = !comTrilha && cortouMs in 1..30_000
+
+    /**
      * So apaga quando a pessoa disse nao com todas as letras. Silencio, botao de voltar
      * e resposta que nao chegou deixam o original guardado.
      */

@@ -21,6 +21,7 @@ enum class Orientacao(val frase: String) {
     ROSTO_CORTADO_DIREITA("Seu rosto está cortado."),
     CABECA_CORTADA("Sua cabeça está cortada em cima."),
     QUEIXO_CORTADO("Seu rosto está cortado embaixo."),
+    PES_CORTADOS("Seus pés estão fora da imagem. Vá um pouco para trás."),
     CORPO_CORTADO_ESQUERDA("O lado direito do seu corpo está cortado."),
     CORPO_CORTADO_DIREITA("O lado esquerdo do seu corpo está cortado."),
     OMBROS_CORTADOS("Seus ombros estão cortados. Vá um pouco para trás."),

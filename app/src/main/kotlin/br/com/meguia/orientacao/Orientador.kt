@@ -42,6 +42,8 @@ data class Pessoa(
      */
     val corpoVirado: Float? = null,
     val rostoVirado: Float? = null,
+    /** Altura do pe mais baixo na imagem, calculada pelo detector de corpo. Maior que 1 e fora da imagem. */
+    val pesY: Float? = null,
 )
 
 /**
@@ -112,6 +114,14 @@ data class Enquadramento(
     val folgaCentralizado: Float = 1.6f,
     /** Altura media de um rosto, para transformar a imagem em centimetros. */
     val rostoCm: Float = 20f,
+    /** Selfie: o celular esta na mao ou no pau de selfie, entao as frases mandam mexer o celular. */
+    val naMao: Boolean = false,
+    /** So o rosto conta: ombros e corpo ficam fora da imagem ou perto demais da borda. */
+    val semCorpo: Boolean = false,
+    /** A pessoa aparece da cabeca aos pes. */
+    val corpoInteiro: Boolean = false,
+    /** Pe a menos disso da borda de baixo conta como cortado. */
+    val pesMargem: Float = 0.02f,
 )
 
 data class Resultado(
@@ -143,6 +153,7 @@ data class Medidas(
     val rostoVirado: Float?,
     /** Quantos graus a pessoa esta fora do meio da camera; positivo e para a direita da imagem. */
     val foraDoMeioGraus: Float,
+    val pesY: Float? = null,
 )
 
 /** Transforma o que a camera viu em uma orientacao estavel, sem ficar trocando de frase. */
@@ -159,6 +170,7 @@ class Orientador(
     private val torto = Suave(300f)
     private val corpoVirado = Suave(1500f)
     private val rostoVirado = Suave(500f)
+    private val pes = Suave(300f)
     private var girandoMs = 0L
 
     /** A pessoa esta de frente, mas fora do meio: o celular e que aponta para o lado. */
@@ -257,6 +269,7 @@ class Orientador(
         }
         if (p.corpoVirado != null) corpoVirado.somar(p.corpoVirado, dt) else corpoVirado.limpar()
         if (p.rostoVirado != null) rostoVirado.somar(p.rostoVirado, dt) else rostoVirado.limpar()
+        if (p.pesY != null) pes.somar(p.pesY, dt) else pes.limpar()
         val rosto = tamanho.valor!! / p.alturaImagem
         medidas = Medidas(
             x.valor!!, y.valor!!, tamanho.valor!!, ombros.valor, pescoco.valor,
@@ -272,6 +285,7 @@ class Orientador(
             foraDoMeioGraus = Math.toDegrees(
                 atan2((x.valor!! - e.alvoX) * p.larguraImagem, e.lente).toDouble()
             ).toFloat(),
+            pesY = pes.valor,
         )
     }
 
@@ -359,6 +373,7 @@ class Orientador(
                 b.base > 1 - e.beirada -> return Orientacao.QUEIXO_CORTADO
             }
         }
+        if (e.semCorpo) return null
         val c = m.corpo ?: return null
         // Sem espelhar, o ombro direito da pessoa fica a esquerda da imagem.
         val foraEsquerda = c.ombroDireito.x < -e.beiradaOmbro
@@ -410,8 +425,8 @@ class Orientador(
         val margem = if (centralizado) 0.09f else 0f
         val alturas = alturasBoas(m, centralizado)
         val dx = m.x - e.alvoX
-        val ombro = m.ombrosGraus ?: 0f
-        val levantado = if (m.pescoco != null && m.pescocoNormal != null) {
+        val ombro = if (e.semCorpo) 0f else m.ombrosGraus ?: 0f
+        val levantado = if (!e.semCorpo && m.pescoco != null && m.pescocoNormal != null) {
             m.pescoco < m.pescocoNormal * (if (centralizado) e.ombroLevantado - 0.05f else e.ombroLevantado)
         } else false
 
@@ -431,6 +446,8 @@ class Orientador(
                 if (apontaParaBaixo) Orientacao.INCLINAR_CIMA else Orientacao.SUBIR_CELULAR
             m.y > alturas.endInclusive ->
                 if (apontaParaCima) Orientacao.INCLINAR_BAIXO else Orientacao.DESCER_CELULAR
+            // A cabeca ja esta no alto da imagem: se os pes nao cabem, so indo para tras.
+            e.corpoInteiro && (m.pesY ?: 0f) > 1 - e.pesMargem + margem / 2 -> Orientacao.PES_CORTADOS
             girandoMs < e.desistirDeGirarMs && ladoVirado(m, antes) != null -> ladoVirado(m, antes)!!
             // Postura por ultimo: so faz sentido com a pessoa ja no lugar.
             ombro > e.ombroTortoGraus * folga -> Orientacao.OMBRO_DIREITO_ALTO
@@ -445,6 +462,7 @@ class Orientador(
      * assim uma lateral do celular esta mais perto, quem precisa girar e o corpo.
      */
     private fun ladoVirado(m: Medidas, antes: Orientacao): Orientacao? {
+        if (e.semCorpo) return null
         val corpo = m.corpoVirado ?: return null
         val rosto = m.rostoVirado ?: 0f
         val junto = abs(rosto) > 8 && (rosto > 0) == (corpo > 0)
@@ -459,6 +477,7 @@ class Orientador(
     }
 
     private fun viuCelularVirado(m: Medidas): Boolean {
+        if (e.semCorpo) return false
         val corpo = m.corpoVirado ?: return false
         if (faltaTamanho(m) < e.alcancaCelular) return false
         // Quem ja ouviu uma das duas explicacoes nao fica trocando a toda hora.
@@ -469,6 +488,7 @@ class Orientador(
 
     /** O que fazer para voltar ao meio: girar o celular ou andar para o [lado]. */
     private fun voltar(lado: String, m: Medidas, p: Pessoa): String {
+        if (e.naMao) return levar(lado, m)
         if (!celularVirado) return andar(lado, m, p)
         // A camera precisa olhar para o outro lado: a lateral do lado para onde a pessoa iria vem para perto dela.
         val meio = if (m.deitado) e.meioCelularDeitadoCm else e.meioCelularEmPeCm
@@ -488,7 +508,25 @@ class Orientador(
     private fun verMaisAlto() = (if (apontaParaBaixo) Orientacao.INCLINAR_CIMA else Orientacao.SUBIR_CELULAR).frase
     private fun verMaisBaixo() = (if (apontaParaCima) Orientacao.INCLINAR_BAIXO else Orientacao.DESCER_CELULAR).frase
 
-    private fun fraseSemRosto(o: Orientacao): String = when (o) {
+    /**
+     * Na selfie quem se mexe e o celular. Para a pessoa voltar ao meio indo para a [lado] dela,
+     * o celular tem que ir para o lado contrario.
+     */
+    private fun levar(lado: String, m: Medidas?): String {
+        val para = if (lado == "esquerda") "direita" else "esquerda"
+        val pouco = m != null && abs(m.x - e.alvoX) < e.folgaX * 2
+        return if (pouco) "Leve o celular só um pouquinho para a sua $para." else "Leve o celular para a sua $para."
+    }
+
+    private fun fraseSemRosto(o: Orientacao): String = if (e.naMao) when (o) {
+        Orientacao.PROCURANDO -> "Não estou vendo seu rosto. Aponte a tela do celular para você."
+        Orientacao.SEM_FRENTE -> "Não vejo seu rosto. Vire o rosto para o celular."
+        Orientacao.SAIU_POR_CIMA, Orientacao.SO_CORPO_CIMA -> "Seu rosto saiu por cima da imagem. ${verMaisAlto()}"
+        Orientacao.SAIU_POR_BAIXO, Orientacao.SO_CORPO_BAIXO -> "Seu rosto saiu por baixo da imagem. ${verMaisBaixo()}"
+        Orientacao.SAIU_VOLTE_ESQUERDA, Orientacao.SO_CORPO_ESQUERDA -> "Seu rosto saiu da imagem. ${levar("esquerda", null)}"
+        Orientacao.SAIU_VOLTE_DIREITA, Orientacao.SO_CORPO_DIREITA -> "Seu rosto saiu da imagem. ${levar("direita", null)}"
+        else -> o.frase
+    } else when (o) {
         Orientacao.SAIU_POR_CIMA, Orientacao.SO_CORPO_CIMA ->
             "${o.frase} ${if (apontaParaBaixo) verMaisAlto() else "Vá para trás ou suba o celular."}"
         Orientacao.SAIU_POR_BAIXO, Orientacao.SO_CORPO_BAIXO -> "${o.frase} ${verMaisBaixo()}"
@@ -501,14 +539,16 @@ class Orientador(
         Orientacao.ROSTO_CORTADO_ESQUERDA, Orientacao.CORPO_CORTADO_ESQUERDA -> "${o.frase} ${voltar("esquerda", m, p)}"
         Orientacao.ROSTO_CORTADO_DIREITA, Orientacao.CORPO_CORTADO_DIREITA -> "${o.frase} ${voltar("direita", m, p)}"
         Orientacao.CABECA_CORTADA -> o.frase + when {
-            sobraTamanho(m) > 1 -> " Vá um pouco para trás."
+            sobraTamanho(m) > 1 -> if (e.naMao) " Afaste um pouco o celular." else " Vá um pouco para trás."
             else -> " " + verMaisAlto()
         }
         Orientacao.QUEIXO_CORTADO -> "${o.frase} ${verMaisBaixo()}"
         Orientacao.MAIS_PERTO ->
-            if (faltaTamanho(m) < 0.6f) "Chegue bem mais perto." else "Chegue um pouco mais perto."
+            if (e.naMao) "Aproxime um pouco o celular do rosto."
+            else if (faltaTamanho(m) < 0.6f) "Chegue bem mais perto." else "Chegue um pouco mais perto."
         Orientacao.MAIS_LONGE ->
-            if (sobraTamanho(m) > 1.6f) "Vá um passo para trás." else "Vá um pouco para trás."
+            if (e.naMao) "Afaste um pouco o celular. Estique mais o braço."
+            else if (sobraTamanho(m) > 1.6f) "Vá um passo para trás." else "Vá um pouco para trás."
         else -> o.frase
     }
 
@@ -535,7 +575,7 @@ class Orientador(
     }
 
     private fun esquecerPessoa() {
-        listOf(x, y, tamanho, ombros, pescoco, corpoVirado, rostoVirado).forEach { it.limpar() }
+        listOf(x, y, tamanho, ombros, pescoco, corpoVirado, rostoVirado, pes).forEach { it.limpar() }
         girandoMs = 0
         celularVirado = false
         pescocoNormal = null
@@ -544,7 +584,7 @@ class Orientador(
         medidas = null
     }
 
-    private fun parado() = Resultado(Orientacao.PROCURANDO, Orientacao.PROCURANDO.frase, 0f)
+    private fun parado() = Resultado(Orientacao.PROCURANDO, fraseSemRosto(Orientacao.PROCURANDO), 0f)
 }
 
 /** Media que da mais peso ao que e recente, igual em celular rapido ou lento. */

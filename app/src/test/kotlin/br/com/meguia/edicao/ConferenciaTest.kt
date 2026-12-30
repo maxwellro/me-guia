@@ -21,6 +21,16 @@ class ConferenciaTest {
         assertFalse(Conferencia.inteiro(bytes = 5_000_000, pendente = false, segundos = -1, esperado = 0))
     }
 
+    @Test fun `corte so no finalzinho dispensa guardar os dois videos`() {
+        assertTrue(Conferencia.soOFinal(cortouMs = 4_000, comTrilha = false))
+        assertTrue(Conferencia.soOFinal(cortouMs = 30_000, comTrilha = false))
+        // Com trilha o original tem o som limpo: a pessoa decide.
+        assertFalse(Conferencia.soOFinal(cortouMs = 4_000, comTrilha = true))
+        // Corte grande pode ter levado algo que a pessoa queria.
+        assertFalse(Conferencia.soOFinal(cortouMs = 45_000, comTrilha = false))
+        assertFalse(Conferencia.soOFinal(cortouMs = 0, comTrilha = false))
+    }
+
     @Test fun `so apaga o original com um nao claro e o video pronto conferido`() {
         assertTrue(Conferencia.podeApagar(querGuardar = false, respostaClara = true, prontoInteiro = true))
         // Disse sim.

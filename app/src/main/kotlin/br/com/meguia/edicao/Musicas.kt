@@ -6,7 +6,8 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 
-data class Musica(val uri: Uri, val titulo: String, val artista: String?, val segundos: Long)
+/** [pasta] e onde o arquivo esta no celular, por exemplo "Music/Louvores/". */
+data class Musica(val uri: Uri, val titulo: String, val artista: String?, val segundos: Long, val pasta: String = "")
 
 /** Um arquivo escolhido na tela do Android, que so informa o nome. */
 fun musicaDoArquivo(contexto: Context, uri: Uri): Musica {
@@ -22,6 +23,7 @@ fun musicasDoCelular(contexto: Context): List<Musica> {
     val colunas = arrayOf(
         MediaStore.Audio.Media._ID, MediaStore.Audio.Media.TITLE,
         MediaStore.Audio.Media.ARTIST, MediaStore.Audio.Media.DURATION,
+        MediaStore.Audio.Media.RELATIVE_PATH,
     )
     // Menos de 30 segundos costuma ser toque ou recado de voz.
     val filtro = "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} >= 30000"
@@ -36,6 +38,7 @@ fun musicasDoCelular(contexto: Context): List<Musica> {
                 c.getString(1).orEmpty().ifBlank { "Sem nome" },
                 c.getString(2)?.takeUnless { it.isBlank() || it == MediaStore.UNKNOWN_STRING },
                 c.getLong(3) / 1000,
+                c.getString(4).orEmpty(),
             )
         }
     }

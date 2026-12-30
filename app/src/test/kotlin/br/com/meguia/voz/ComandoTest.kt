@@ -61,6 +61,41 @@ class ComandoTest {
         assertNull(Comando.resposta("o vídeo original"))
     }
 
+    @Test fun `entende o pedido de doacao`() {
+        confere(Comando.DOACAO, "quero doar", "como doar", "fazer uma doação", "doação", "qual é a chave pix")
+        assertNull(Comando.achar("não quero doar"))
+        assertEquals(true, Comando.podeConfundir("Toque em Doação, ou diga: quero doar."))
+    }
+
+    @Test fun `entende selfie ou tripe`() {
+        for (frase in listOf("selfie", "Selfie.", "na mão", "vou usar na mão", "pau de selfie", "com o braço")) {
+            assertEquals(frase, Comando.SELFIE, Comando.uso(frase))
+        }
+        for (frase in listOf("tripé", "Tripé.", "no tripé", "vou usar o tripé", "tri pé", "no suporte")) {
+            assertEquals(frase, Comando.TRIPE, Comando.uso(frase))
+        }
+        assertNull(Comando.uso("selfie ou tripé"))
+        assertNull(Comando.uso("não sei"))
+        confere(Comando.SELFIE, "modo selfie", "usar na mão", "quero o modo selfie")
+        confere(Comando.TRIPE, "modo tripé", "usar o tripé", "tripé")
+        // "Selfie" sozinho continua sendo o pedido de foto.
+        confere(Comando.FOTO, "selfie", "tirar uma selfie")
+        assertEquals(true, Comando.podeConfundir("Selfie ou tripé?"))
+        assertEquals(true, Comando.podeConfundir("Tripé."))
+    }
+
+    @Test fun `entende o pedido de foto de rosto e de corpo inteiro`() {
+        confere(Comando.FOTO_ROSTO, "tirar foto do rosto", "foto de rosto", "quero uma foto só do rosto", "foto do meu rosto")
+        confere(Comando.FOTO_CORPO, "tirar foto de corpo inteiro", "foto do corpo inteiro", "foto de corpo todo")
+        confere(Comando.FOTO_MEIO, "tirar foto de meio corpo", "foto de busto")
+        confere(Comando.FOTO, "tirar foto", "tira uma foto")
+        // A voz do programa fala de rosto o tempo todo: isso nao pode virar comando nem fechar o ouvido.
+        assertNull(Comando.achar("Não estou vendo seu rosto."))
+        assertNull(Comando.achar("seu rosto está cortado"))
+        assertEquals(false, Comando.podeConfundir("Seu rosto está cortado."))
+        assertEquals(true, Comando.podeConfundir("Enquadramento de corpo inteiro."))
+    }
+
     @Test fun `entende o pedido de atualizacao`() {
         confere(
             Comando.VERSAO, "procurar atualização", "Procura atualização.", "qual é a versão", "qual a versão do aplicativo",

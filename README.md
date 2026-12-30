@@ -9,12 +9,15 @@ Câmera para Android que **fala com você**. O Me Guia foi feito para pessoas ce
 ## O que ele faz
 
 - **Orientação por voz:** "um pouco para a direita", "chegue mais perto", "suba um pouco o celular", até centralizar. Um bipe acompanha a aproximação.
-- **Comandos de voz:** "pode gravar", "tirar foto", "ligar o flash", "caixa de sugestão", "procurar atualização". Contagem de três bipes antes de começar.
+- **Selfie ou tripé:** ao abrir, o aplicativo pergunta como vai ser usado. No tripé, a voz diz para onde a pessoa deve ir. Na selfie, com o celular na mão ou no pau de selfie, a voz diz para onde levar o celular, e as folgas são maiores.
+- **Enquadramento no tripé:** meio corpo, só o rosto ou corpo inteiro, da cabeça aos pés.
+- **Botão do pau de selfie:** o botão do pau de selfie ou de um controle Bluetooth faz o mesmo que o botão grande da tela. Na selfie, os botões de volume do celular também.
+- **Comandos de voz:** "pode gravar", "tirar foto", "foto de corpo inteiro", "modo selfie", "modo tripé", "ligar o flash", "caixa de sugestão", "procurar atualização". Contagem de três bipes antes de começar.
 - **Leitores de tela:** a voz do aplicativo se cala quando o TalkBack ou outro leitor fala, para as vozes não se atropelarem.
 - **Avisos de enquadramento:** cabeça cortada, rosto fora da imagem, celular torto ou inclinado, corpo virado de lado.
 - **Luz:** avisa quando o rosto está escuro, contra a luz ou com sombra, e oferece o flash.
 - **Microfone externo:** avisa quando um microfone por cabo ou sem fio está ativo e de onde veio o som do vídeo.
-- **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, sem mexer na imagem. No fim, pergunta se é para guardar também o vídeo original. Ele só é apagado com um "não" claro e depois de conferir o vídeo pronto.
+- **Depois de gravar:** corta o silêncio do final e, se a pessoa quiser, coloca uma trilha de fundo com uma música do celular, escolhida pasta por pasta, sem mexer na imagem. Quando a edição foi só um corte no final, fica só o vídeo cortado. Com trilha, o aplicativo pergunta se é para guardar também o original. O original só é apagado depois de conferir o vídeo pronto.
 - **Qualidade:** vídeo de HD a 4K, conforme a câmera, com a câmera da frente ou de trás, em pé ou deitado.
 - **Sem internet:** o reconhecimento do rosto e do corpo roda dentro do celular. Os vídeos e as fotos ficam na galeria, na pasta "Me Guia".
 - **Atualização:** toda vez que você volta ao aplicativo, ele consulta a página de versões deste projeto. Quando sai versão nova ele avisa, baixa e pede ao Android para instalar. Um botão diz a versão instalada e procura na hora. Você só precisa baixar o arquivo na primeira vez.
@@ -59,6 +62,7 @@ Há duas variantes. A `site` é a que sai aqui e se atualiza sozinha. A `loja` n
 | `.../voz` | Voz do aplicativo, comandos e convivência com leitores de tela |
 | `.../edicao` | Corte do final e trilha de fundo, sem recodificar a imagem |
 | `.../sugestao` | Caixa de sugestão |
+| `.../doacao` | Pedido de doação, que só aparece quando quem monta o aplicativo informa uma chave |
 | `.../atualizacao` | Aviso de versão nova, download e instalação |
 | `.../tela` | A tela única do aplicativo |
 | `app/src/test` | Testes automáticos das regras |

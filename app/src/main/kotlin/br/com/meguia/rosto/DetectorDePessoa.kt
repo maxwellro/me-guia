@@ -63,6 +63,22 @@ class DetectorDePessoa(private val aoAnalisar: (Pessoa?, Marcas?, LuzDoRosto?, s
             .setMinFaceSize(0.08f)
             .build()
     )
+    /** No corpo inteiro, com o celular deitado, o rosto fica bem pequeno na imagem. So e criado se for usado. */
+    private val detectorRostoLonge by lazy {
+        usouLonge = true
+        FaceDetection.getClient(
+            FaceDetectorOptions.Builder()
+                .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
+                .setMinFaceSize(0.03f)
+                .build()
+        )
+    }
+    private var usouLonge = false
+
+    /** Procurar tambem rostos pequenos, de quem esta longe para aparecer de corpo inteiro. */
+    @Volatile
+    var longe = false
+
     private val detectorCorpo = PoseDetection.getClient(
         PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build()
     )
@@ -99,7 +115,7 @@ class DetectorDePessoa(private val aoAnalisar: (Pessoa?, Marcas?, LuzDoRosto?, s
         val altura = (if (deitada) quadro.width else quadro.height).toFloat()
         val entrada = InputImage.fromMediaImage(imagem, giro)
 
-        val rostos = detectorRosto.process(entrada)
+        val rostos = (if (longe) detectorRostoLonge else detectorRosto).process(entrada)
         val corpo = detectorCorpo.process(entrada)
         // Em celular lento, o scanner da luz roda so de vez em quando, para a orientacao nao atrasar.
         val escanear = mediaMs < LENTO_MS || contagem++ % 4 == 0
@@ -153,6 +169,7 @@ class DetectorDePessoa(private val aoAnalisar: (Pessoa?, Marcas?, LuzDoRosto?, s
                     corpoVirado = pose?.virado(largura, altura),
                     // No ML Kit, positivo e olhando para a direita da imagem, que e a esquerda da pessoa.
                     rostoVirado = rosto.headEulerAngleY,
+                    pesY = pose?.pes(altura),
                 ),
                 Marcas(
                     proporcao = largura / altura,
@@ -283,13 +300,21 @@ class DetectorDePessoa(private val aoAnalisar: (Pessoa?, Marcas?, LuzDoRosto?, s
         return p.takeIf { it.x in 0f..1f && it.y in 0f..1f }
     }
 
+    /** O pe mais baixo. O detector calcula onde ele esta mesmo quando ficou fora da imagem. */
+    private fun Pose.pes(altura: Float): Float? = PES.mapNotNull { getPoseLandmark(it)?.position?.y }.maxOrNull()?.div(altura)
+
     fun fechar() {
         detectorRosto.close()
+        if (usouLonge) detectorRostoLonge.close()
         detectorCorpo.close()
         detectorMalha.close()
     }
 
     private companion object {
+        val PES = listOf(
+            PoseLandmark.LEFT_ANKLE, PoseLandmark.RIGHT_ANKLE, PoseLandmark.LEFT_HEEL,
+            PoseLandmark.RIGHT_HEEL, PoseLandmark.LEFT_FOOT_INDEX, PoseLandmark.RIGHT_FOOT_INDEX,
+        )
         const val LENTO_MS = 200f
 
         /** De uma orelha a outra, passando pelos olhos. */

@@ -16,6 +16,18 @@ enum class Comando {
     /** Ouvir a versao instalada e procurar atualizacao. */
     VERSAO,
 
+    /** Abrir a tela da doacao, com a chave Pix. */
+    DOACAO,
+
+    /** Jeito de usar: celular na mao (ou no pau de selfie) ou no tripe. Tambem respondem a pergunta da abertura. */
+    SELFIE,
+    TRIPE,
+
+    /** Fotografar ja escolhendo quanto da pessoa aparece. */
+    FOTO_ROSTO,
+    FOTO_CORPO,
+    FOTO_MEIO,
+
     /** Respostas a uma pergunta do programa. */
     SIM,
     NAO;
@@ -31,6 +43,12 @@ enum class Comando {
 
         /** Frases que valem mesmo no meio de uma conversa. */
         private val frases = listOf(
+            DOACAO to Regex("""\b((quero|queria|como|posso|vou) (doar|ajudar|contribuir)|(fazer|faz) (uma )?doacao|chave pix)\b"""),
+            SELFIE to Regex("""\b(modo|usar|uso) (de |do |no |na |o |a )?(selfie|mao)\b"""),
+            TRIPE to Regex("""\b(modo|usar|uso) (de |do |no |o )?tripe\b"""),
+            FOTO_ROSTO to Regex("""\b(foto|fotografia|selfie|enquadramento) (so )?(de|do) (meu )?rosto\b"""),
+            FOTO_CORPO to Regex("""\b(foto|fotografia|enquadramento) (de|do) (meu )?corpo (inteiro|todo)\b"""),
+            FOTO_MEIO to Regex("""\b(foto|fotografia|enquadramento) (de|do) (meio corpo|busto)\b"""),
             SUGESTAO to Regex("""\b(caixa|caixinha) de sugest(ao|oes)\b"""),
             VERSAO to Regex(
                 """\b((procura|procurar|procure|busca|buscar|busque|verifica|verificar|verifique) (a |por )?atualizac(ao|oes)""" +
@@ -48,6 +66,8 @@ enum class Comando {
 
         /** Palavras soltas: so valem se a pessoa disse isso e mais nada. */
         private val soltas = listOf(
+            DOACAO to Regex("doar|doacao|doacoes"),
+            TRIPE to Regex("tripe"),
             SUGESTAO to Regex("sugest(ao|oes)|(dar|mandar|enviar) (uma )?sugestao"),
             VERSAO to Regex("atualizar|atualizacao|versao"),
             LIGAR_FLASH to Regex("flash"),
@@ -62,7 +82,7 @@ enum class Comando {
             .trim()
 
         private val perigosas =
-            Regex("\\b(foto|fotos|fotograf\\w*|selfie|grav\\w*|film\\w*|video|videos|flash|luz|sugest\\w*|comec\\w*|inici\\w*|lig\\w*|atualiz\\w*|versao|versoes)\\b")
+            Regex("\\b(foto|fotos|fotograf\\w*|selfie|grav\\w*|film\\w*|video|videos|flash|luz|sugest\\w*|comec\\w*|inici\\w*|lig\\w*|atualiz\\w*|versao|versoes|tripe|enquadr\\w*|doar|doac\\w*|pix)\\b")
 
         /**
          * A frase tem uma palavra que, ouvida pela metade, viraria comando? "Foto salva"
@@ -77,10 +97,18 @@ enum class Comando {
         fun eco(comando: Comando, lido: String?, passouMs: Long): Boolean = when {
             passouMs > ECO_MS -> false
             lido == null -> true
-            else -> achar(lido) == comando || resposta(lido) == comando || (comando != SIM && comando != NAO && podeConfundir(lido))
+            else -> achar(lido) == comando || resposta(lido) == comando || uso(lido) == comando || (comando != SIM && comando != NAO && podeConfundir(lido))
         }
 
         private const val ECO_MS = 6000L
+
+        /** Resposta a "selfie ou tripe?". Se a pessoa disse as duas coisas, nao da para saber. */
+        fun uso(texto: String): Comando? {
+            val limpo = limpar(texto)
+            val selfie = Regex("\\b(selfie|selfi|self|mao|braco)\\b").containsMatchIn(limpo)
+            val tripe = Regex("\\b(tripe|tripes|tri pe|suporte|apoiado)\\b").containsMatchIn(limpo)
+            return if (selfie == tripe) null else if (selfie) SELFIE else TRIPE
+        }
 
         /** Entende sim ou nao. "Nao quero" tem que ganhar de "quero". */
         fun resposta(texto: String): Comando? {
